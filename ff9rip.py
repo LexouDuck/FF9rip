@@ -1,0 +1,353 @@
+#!/usr/bin/env python3
+"""
+ff9rip - batch-rip 3D models from the PlayStation version of Final Fantasy IX.
+
+Usage:
+    python ff9rip.py DISC1.cue DISC2.cue DISC3.cue DISC4.cue -o out/
+    python ff9rip.py FF9.IMG -o out/ --dirs 7,10 --only 152,285
+
+Each model gets its own folder containing:
+    <name>.glb            skinned mesh, embedded textures, one animation per clip
+    <name>.dae            COLLADA: skinned mesh + all clips on one timeline
+    <name>.obj / .mtl     static mesh in the same pose
+    <name>_texNN.png      textures
+plus a manifest.tsv in the output folder.
+"""
+import argparse
+import os
+import re
+import struct
+import sys
+import tempfile
+import traceback
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from ff9img import (DIRECTORY_FPS, DIRECTORY_NAMES, FF9Img, FormatError,  # noqa: E402
+                    anim_bone_count, crop_textures, enumerate_models, mesh_hash,
+                    read_animation, read_model, texture_hash)
+import exporters  # noqa: E402
+import collada  # noqa: E402
+
+READ_ERRORS = (FormatError, struct.error, ValueError, IndexError)
+
+
+# --------------------------------------------------------------------------- names
+
+def read_tsv(path):
+    with open(path, encoding="utf-8") as f:
+        header = f.readline().rstrip("\n").split("\t")
+        return [dict(zip(header, line.rstrip("\n").split("\t"))) for line in f if line.strip()]
+
+
+def write_tsv(path, rows):
+    if not rows:
+        open(path, "w").close()
+        return
+    keys = list(rows[0].keys())
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\t".join(keys) + "\n")
+        for r in rows:
+            f.write("\t".join(str(r[k]).replace("\t", " ") for k in keys) + "\n")
+
+
+def load_names():
+    models, anims = {}, {}
+    p = os.path.join(HERE, "model_names.tsv")
+    if os.path.exists(p):
+        for r in read_tsv(p):
+            models[int(r["id"])] = (r["geo_code"], r["name"])
+    p = os.path.join(HERE, "animation_names.tsv")
+    if os.path.exists(p):
+        for r in read_tsv(p):
+            anims[int(r["id"])] = r["name"]
+    return models, anims
+
+
+def safe(s):
+    s = re.sub(r"[^\w\-]+", "_", s).strip("_")
+    return s or "unnamed"
+
+
+def open_image(path, tmpdir):
+    """Accept FF9.IMG directly or a disc image containing it."""
+    with open(path, "rb") as f:
+        if f.read(4) == b"FF9 ":
+            return path
+    from discimage import DiscImage
+    disc = DiscImage(path)
+    dest = os.path.join(tmpdir, safe(os.path.basename(path)) + ".FF9.IMG")
+    print(f"  extracting FF9.IMG from {os.path.basename(path)} ...", flush=True)
+    disc.extract("FF9.IMG", dest)
+    disc.close()
+    return dest
+
+
+# --------------------------------------------------------------------------- animation matching
+
+def split_code(code):
+    """'GEO_NPC_F1_BBA' -> ('NPC', 'F', '1', 'BBA');  'ANH_NPC_F0_BBA_IDLE' -> same + rest."""
+    if not code:
+        return None
+    p = code.split("_")
+    if len(p) < 4 or len(p[2]) < 2:
+        return None
+    return p[1], p[2][0], p[2][1:], p[3]
+
+
+def anim_owner_exact(anim_name, geo_code):
+    if not anim_name or not geo_code:
+        return False
+    stem = "ANH_" + geo_code[4:]
+    return anim_name == stem or anim_name.startswith(stem + "_")
+
+
+def anim_owner_loose(anim_name, geo_code):
+    """Same class, kind and code but another variant number (e.g. NPC_F1_BBA uses NPC_F0_BBA anims)."""
+    a, g = split_code(anim_name), split_code(geo_code)
+    return bool(a and g and a[0] == g[0] and a[1] == g[1] and a[3] == g[3])
+
+
+def choose_bind_anim(anims):
+    """Prefer an idle/standing animation for the static pose."""
+    def score(a):
+        n = (a["name"] or "").upper()
+        if "IDLE" in n:
+            return 0
+        if re.search(r"_000$", n):
+            return 1
+        if n.endswith("_B") or "STAND" in n:
+            return 2
+        return 3
+    return min(anims, key=lambda a: (score(a), a["anim"].id)) if anims else None
+
+
+# --------------------------------------------------------------------------- collection
+
+class Variant:
+    def __init__(self, mesh, textures, occ):
+        self.mesh = mesh
+        self.textures = textures
+        self.occurrences = [occ]
+
+
+class ModelGroup:
+    """All occurrences of one model ID in one archive directory, split into variants
+    that differ in geometry or (cropped) textures."""
+
+    def __init__(self, directory, model_id):
+        self.directory = directory
+        self.model_id = model_id
+        self.variants = {}          # (mesh hash, texture hash) -> Variant
+        self.occurrences = []
+        self.sources = set()
+        self.skeleton = None
+
+
+def collect(images, dirs, only):
+    groups = {}
+    for label, img in images:
+        for d in dirs:
+            n = 0
+            for occ in enumerate_models(img, d):
+                if only and occ.model_id not in only:
+                    continue
+                try:
+                    mesh = read_model(img, occ.addr)
+                except READ_ERRORS as e:
+                    print(f"  ! dir {d} model {occ.model_id}: unreadable ({e})")
+                    continue
+                try:
+                    tex = crop_textures(mesh, occ.textures())
+                except READ_ERRORS:
+                    tex = None
+                has_tex = bool(tex) and any(t is not None for t in tex)
+                grp = groups.setdefault((d, occ.model_id), ModelGroup(d, occ.model_id))
+                grp.occurrences.append(occ)
+                grp.sources.add(label)
+                if grp.skeleton is None:
+                    grp.skeleton = tuple(mesh.bones)
+                mh = mesh_hash(mesh)
+                key = (mh, texture_hash(tex) if has_tex else None)
+                if not has_tex:
+                    # untextured sighting of a mesh we already have with textures: just merge
+                    same = next((k for k in grp.variants if k[0] == mh), None)
+                    if same:
+                        grp.variants[same].occurrences.append(occ)
+                        n += 1
+                        continue
+                if key in grp.variants:
+                    grp.variants[key].occurrences.append(occ)
+                else:
+                    if has_tex:  # replace a previously untextured variant of the same mesh
+                        grp.variants.pop((mh, None), None)
+                    grp.variants[key] = Variant(mesh, tex if has_tex else None, occ)
+                n += 1
+            print(f"  {label}: directory {d:2d} ({DIRECTORY_NAMES.get(d, '?')}): {n} model occurrences", flush=True)
+    for grp in groups.values():
+        prune_variants(grp)
+    return list(groups.values())
+
+
+def texture_completeness(var):
+    used = {mat for g in var.mesh.groups for _v, uv, mat, _c in g["faces"] if uv is not None}
+    tex = var.textures or []
+    return sum(1 for m in used if m < len(tex) and tex[m] is not None)
+
+
+def prune_variants(grp):
+    """Drop variants whose texture lookup only partly succeeded (some fields load a
+    model without all of its texture pages); keep the most complete ones per mesh."""
+    best = {}
+    for (mh, _th), var in grp.variants.items():
+        best[mh] = max(best.get(mh, -1), texture_completeness(var))
+    kept = {}
+    for key, var in grp.variants.items():
+        if texture_completeness(var) == best[key[0]]:
+            kept[key] = var
+        else:
+            # merge its occurrences (for animations) into a kept variant of the same mesh
+            target = next(v for k, v in grp.variants.items()
+                          if k[0] == key[0] and texture_completeness(v) == best[key[0]])
+            target.occurrences.extend(var.occurrences)
+    grp.variants = kept
+
+
+def gather_animations(grp, model_names, anim_names, skeleton_by_geo):
+    """Animations for a model, by decreasing confidence:
+       1. named for this exact model          (ANH_MON_B3_001_* for GEO_MON_B3_001)
+       2. named for a sibling variant          (ANH_NPC_F0_BBA_* for GEO_NPC_F1_BBA), same bone count
+       3. stored next to the model and authored for an identical skeleton (e.g. Trance forms)"""
+    geo = model_names.get(grp.model_id, (None, None))[0]
+    nb = len(grp.skeleton)
+    found = {}
+    for occ in grp.occurrences:
+        for aid, addr, size in occ.animation_objects():
+            found.setdefault(aid, (occ.img, addr, size))
+
+    def bone_ok(img, addr, size):
+        try:
+            return anim_bone_count(img, addr, size) == nb
+        except READ_ERRORS:
+            return False
+
+    tiers = [
+        lambda aid, v: anim_owner_exact(anim_names.get(aid), geo),
+        lambda aid, v: anim_owner_loose(anim_names.get(aid), geo) and bone_ok(*v),
+        lambda aid, v: bone_ok(*v) and (
+            anim_names.get(aid) is None
+            or skeleton_by_geo.get("GEO_" + "_".join(anim_names[aid].split("_")[1:4])) in (None, grp.skeleton)),
+    ]
+    for tier, accept in enumerate(tiers, 1):
+        out = []
+        for aid, v in sorted(found.items()):
+            if not accept(aid, v):
+                continue
+            try:
+                a = read_animation(v[0], v[1], aid, nb)
+            except READ_ERRORS:
+                continue
+            out.append(dict(anim=a, name=anim_names.get(aid) or f"anim_{aid:05d}"))
+        if out:
+            return out, tier
+    return [], 0
+
+
+# --------------------------------------------------------------------------- export
+
+def export_variant(grp, var, vno, anims, tier, outdir, model_names, args):
+    d, mid = grp.directory, grp.model_id
+    geo, pretty = model_names.get(mid, (None, None))
+    base = f"{mid:04d}_{safe(pretty)}" if pretty else f"{mid:04d}_{DIRECTORY_NAMES.get(d, 'dir' + str(d))}_model"
+    if vno:
+        base += f"_v{vno + 1}"
+    folder = os.path.join(outdir, DIRECTORY_NAMES.get(d, f"dir{d:02d}"), base)
+    os.makedirs(folder, exist_ok=True)
+
+    mesh, textures = var.mesh, var.textures
+    bind = None if args.rest_pose else choose_bind_anim(anims)
+    if bind is not None:
+        pose = exporters.Pose(mesh, bind["anim"].root_loc[0], bind["anim"].quats[0])
+    else:
+        pose = exporters.Pose(mesh)
+    mats = pose.world_matrices(mesh)
+    prims = exporters.build_geometry(mesh, textures, mats)
+    if not prims:
+        raise FormatError("no polygons")
+    fps = args.fps or DIRECTORY_FPS.get(d, 15)
+    extras = dict(model_id=mid, geo_code=geo, name=pretty, directory=d,
+                  bind_pose=bind["name"] if bind else "rest", fps=fps)
+    exporters.write_glb(os.path.join(folder, base + ".glb"), base, mesh, prims, textures,
+                        pose, mats, anims, fps, extras)
+    if not args.no_obj or not args.no_dae:
+        exporters.write_textures(folder, base, prims, textures)
+    if not args.no_obj:
+        exporters.write_obj(folder, base, prims, textures)
+    if not args.no_dae:
+        collada.write_dae(os.path.join(folder, base + ".dae"), base, mesh, prims, pose, mats, anims, fps)
+    return dict(folder=os.path.relpath(folder, outdir).replace(os.sep, "/"), model_id=mid,
+                geo_code=geo or "", name=pretty or "", directory=d,
+                category=DIRECTORY_NAMES.get(d, ""), variant=vno + 1, bones=len(mesh.bones),
+                triangles=sum(len(p["tris"]) for p in prims),
+                textures=len({p["material"] for p in prims if p["material"] >= 0}),
+                animations=len(anims), anim_match=["none", "exact", "variant", "skeleton"][tier],
+                bind_pose=bind["name"] if bind else "rest", fps=fps,
+                occurrences=len(var.occurrences), sources=",".join(sorted(grp.sources)))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso)")
+    ap.add_argument("-o", "--out", default="ff9_models", help="output folder (default: ff9_models)")
+    ap.add_argument("--dirs", default="3,4,7,8,10",
+                    help="FF9.IMG directories to rip: 3 world, 4 field, 7 enemies, 8 weapons, 10 party "
+                         "(default: all)")
+    ap.add_argument("--only", default="", help="comma-separated model IDs to rip (default: all)")
+    ap.add_argument("--fps", type=float, default=0, help="override animation frame rate")
+    ap.add_argument("--no-obj", action="store_true", help="skip OBJ/MTL output")
+    ap.add_argument("--no-dae", action="store_true", help="skip COLLADA output")
+    ap.add_argument("--no-anim", action="store_true", help="skip animations")
+    ap.add_argument("--rest-pose", action="store_true",
+                    help="use the raw rest pose instead of the first frame of an idle animation")
+    args = ap.parse_args()
+
+    dirs = [int(x) for x in args.dirs.split(",") if x.strip()]
+    only = {int(x) for x in args.only.split(",") if x.strip()}
+    model_names, anim_names = load_names()
+    os.makedirs(args.out, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="ff9rip_") as tmp:
+        images = []
+        for i, path in enumerate(args.inputs):
+            print(f"opening {path}", flush=True)
+            img = FF9Img(open_image(path, tmp))
+            images.append((f"disc{i + 1}" if len(args.inputs) > 1 else os.path.basename(path), img))
+
+        groups = collect(images, dirs, only)
+        skeleton_by_geo = {model_names[g.model_id][0]: g.skeleton for g in groups if g.model_id in model_names}
+        total = sum(len(g.variants) for g in groups)
+        print(f"{len(groups)} models ({total} incl. texture variants) to export", flush=True)
+        rows, failures, i = [], 0, 0
+        for grp in groups:
+            anims, tier = ([], 0) if args.no_anim else gather_animations(grp, model_names, anim_names, skeleton_by_geo)
+            for vno, var in enumerate(grp.variants.values()):
+                i += 1
+                try:
+                    row = export_variant(grp, var, vno, anims, tier, args.out, model_names, args)
+                    rows.append(row)
+                    print(f"  [{i}/{total}] {row['folder']}: {row['triangles']} tris, {row['textures']} tex, "
+                          f"{row['animations']} anims ({row['anim_match']})", flush=True)
+                except Exception as e:  # keep going on bad models
+                    failures += 1
+                    print(f"  [{i}/{total}] dir {grp.directory} model {grp.model_id}: FAILED ({e})", flush=True)
+                    if os.environ.get("FF9RIP_DEBUG"):
+                        traceback.print_exc()
+        write_tsv(os.path.join(args.out, "manifest.tsv"), rows)
+        for _l, img in images:
+            img.close()
+    print(f"done: {len(rows)} models exported, {failures} failed -> {args.out}")
+
+
+if __name__ == "__main__":
+    main()

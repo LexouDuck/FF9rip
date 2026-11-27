@@ -1,0 +1,130 @@
+# ff9rip — batch model ripper for Final Fantasy IX (PS1)
+
+Rips every 3D model from the PlayStation version of Final Fantasy IX into ready-to-upload
+folders: one folder per model, each containing
+
+| file | contents |
+|---|---|
+| `<name>.glb` | skinned mesh, embedded PNG textures, **every animation as a separate named clip** |
+| `<name>.dae` | COLLADA 1.4.1: skinned mesh, skeleton, all animations on one timeline + `<animation_clip>` ranges |
+| `<name>.obj` / `.mtl` | static mesh in the same pose as the GLB/DAE bind pose |
+| `<name>_texNN.png` | textures (shared by the OBJ and DAE) |
+
+and a `manifest.tsv` listing every model (ID, internal code, name, triangle/texture/animation
+counts, how the animations were matched, which discs it appeared on).
+
+No GUI and no Blender needed: plain Python 3.9+ with `numpy` and `Pillow`.
+
+## Install
+
+```
+pip install numpy pillow
+```
+
+## Usage
+
+```
+# all four discs at once (duplicates are merged, animations are pooled across discs)
+python ff9rip.py "FF9 (Disc 1).cue" "FF9 (Disc 2).cue" "FF9 (Disc 3).cue" "FF9 (Disc 4).cue" -o ff9_models
+
+# or an FF9.IMG pulled out of a disc with 7-Zip
+python ff9rip.py FF9.IMG -o ff9_models
+
+# only some categories / models
+python ff9rip.py FF9.IMG -o out --dirs 7,10          # enemies + party
+python ff9rip.py FF9.IMG -o out --only 152,285       # Goblin + Battle Zidane
+```
+
+Inputs can be `.cue`, raw `.bin` (2352-byte sectors), `.iso`, or `FF9.IMG` itself.
+`.chd` / `.pbp` images must be converted to `.bin/.cue` first (e.g. `chdman extractcd`).
+
+Options:
+
+| option | effect |
+|---|---|
+| `--dirs 3,4,7,8,10` | FF9.IMG directories to rip: 3 world map, 4 field, 7 enemies, 8 weapons, 10 party (default: all) |
+| `--only ID,ID,...` | only these model IDs (see `model_names.tsv`) |
+| `--no-dae`, `--no-obj` | skip those formats (DAE is ~75% of the output size) |
+| `--no-anim` | skip animations |
+| `--rest-pose` | use the raw rest pose instead of the idle pose (see below) |
+| `--fps N` | override the animation frame rate (defaults: battle 15, field 30, world 20, as in the game) |
+
+Disc 1 takes about a minute and produces 446 models (~490 MB, mostly DAE).
+
+## Output layout
+
+```
+ff9_models/
+  manifest.tsv
+  party/0285_Battle_ZidaneA/0285_Battle_ZidaneA.{glb,dae,obj,mtl} + _tex00.png, _tex01.png
+  enemy/0152_Enemy_Goblin/...
+  weapon/0037_Weapon_Hammer/...
+  field/0010_Grandma/...
+  world/0310_World_Zidane/...
+```
+
+Folder names are `<model ID>_<name>`. If the same model ID turns up with genuinely different
+geometry or textures, the extra versions get `_v2`, `_v3`… (none on disc 1).
+
+Units: 1 FF9 unit = 1/256 m, so Zidane is ~1.7 m tall. GLB/OBJ/DAE are Y-up.
+
+## Why the "idle pose" and not a T-pose
+
+The PS1 data has no bind pose. Each vertex is stored relative to the bone it's attached to,
+and a skeleton only stores bone lengths and parents, not rest rotations. A model only gets
+assembled when an animation supplies rotations. With every rotation at zero, all bones point
+the same way and the body parts are piled into a line. So the bind pose is taken from the first
+frame of the model's idle animation (`IDLE`, or clip `_000` for battle models). The manifest
+column `bind_pose` says which. `--rest-pose` gives you the raw version if you want it.
+
+## How animations are matched to models
+
+Animation names (from Memoria) encode their owner: `ANH_MON_B3_001_*` belongs to
+`GEO_MON_B3_001` (Goblin). Matching, in order (`anim_match` column):
+
+1. **exact**: named for this model.
+2. **variant**: named for a sibling variant of the same character, with the same bone
+   count (e.g. `GEO_NPC_F1_BBA` Grandma uses the `ANH_NPC_F0_BBA_*` clips).
+3. **skeleton**: stored next to the model and authored for an identical skeleton. This is how
+   Trance forms get their base form's 34 battle animations.
+
+Weapons have no animations in the game data.
+
+## Known limitations
+
+- Texture animation (blinking, mouth flaps on some models) isn't exported. Textures are the
+  default frame.
+- Semi-transparency blend modes aren't carried over. Black texels without the PSX
+  transparency bit become alpha-cutout.
+- "Untextured" polygon types (gouraud/flat) get a grey material. None occur on disc 1.
+- Battle scenes (directory 6) and spell effects (13) aren't models in this sense and aren't
+  ripped.
+- **Blender 5.0+ has no COLLADA importer**: use the GLB there, Blender ≤ 4.5, or a DAE add-on.
+
+## Files
+
+| file | purpose |
+|---|---|
+| `ff9rip.py` | command-line driver |
+| `ff9img.py` | FF9.IMG archive, model, TIM texture and animation parser |
+| `exporters.py` | GLB + OBJ/MTL/PNG writers |
+| `collada.py` | DAE writer |
+| `discimage.py` | ISO9660 reader to pull FF9.IMG out of `.bin/.cue/.iso` |
+| `model_names.tsv` | 710 model IDs → internal code + readable name |
+| `animation_names.tsv` | 14,111 animation IDs → internal names |
+| `tools/render_glb.py` | optional: software-render a GLB (any clip/frame) to a PNG preview |
+
+## Verification done
+
+On disc 1: 446/446 GLBs pass the Khronos glTF Validator with 0 errors and 0 warnings. 446/446
+DAEs parse with pycollada. GLB, DAE and OBJ were imported into Blender 4.2 and give the same
+geometry for the same clip/frame. Orientation was checked against Beatrix's eyepatch (right
+eye), so models are not mirrored.
+
+## Credits
+
+- Format research: the Qhimm.com community; arcanis' trivia.ff9 wiki;
+  Chev's [FF9_Blender_Importer](https://github.com/Chevluh/FF9_Blender_Importer), whose
+  coordinate conventions this tool reproduces.
+- Model names: [Hades Workshop](https://github.com/Tirlititi/hades-workshop) by Tirlititi (GPLv3).
+- Animation names and frame rates: [Memoria](https://github.com/Albeoris/Memoria) by Albeoris.

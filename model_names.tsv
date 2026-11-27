@@ -1,0 +1,711 @@
+id	geo_code	name
+0	GEO_MON_B3_147	Enemy Deathguise
+1	GEO_MON_B3_186	Enemy Ozma
+2	GEO_MON_F0_ZZZ	Unexisting Zzz
+3	GEO_ACC_F0_FEL	Terran Elevator
+4	GEO_MON_F0_SDR	Silverdragon
+5	GEO_MON_B3_125	Enemy Kuja
+6	GEO_ACC_F0_FLR	Metallic Ground
+7	GEO_MON_B3_000	Enemy DummyA
+8	GEO_MAIN_F0_VIV	Vivi
+9	GEO_MON_B3_004	Enemy TrickSparrow
+10	GEO_NPC_F1_BBA	Grandma
+11	GEO_NPC_F1_TCK	Man BillyGoat
+12	GEO_NPC_F2_BBA	Dali GrandmaA
+13	GEO_NPC_F3_BBA	Dali GrandmaB
+14	GEO_MON_B3_196	Enemy ZombieA
+15	GEO_ACC_F0_IFE	Iifa Elevator
+16	GEO_ACC_F0_BTN	Palace Library
+17	GEO_NPC_F2_APM	Dali ManB
+18	GEO_NPC_F1_TMM	FishmanA
+19	GEO_NPC_F1_TMF	HippoWoman
+20	GEO_NPC_F1_OFF	Alexandrian SoldierA
+21	GEO_NPC_F2_OSC	LibrarianA
+22	GEO_ACC_F0_LDD	Ladder
+23	GEO_ACC_F0_TSM	Theater Ship Miniature
+24	GEO_NPC_F0_APF	YoungWomanA
+25	GEO_NPC_F2_G17	NobleladyA
+26	GEO_NPC_F2_G20	YoungNoblemanA
+27	GEO_NPC_F2_TBY	Child
+28	GEO_MON_B3_020	Enemy Hornet
+29	GEO_MAIN_B2_001	Unexisting Battle 001
+30	GEO_MAIN_B2_005	Unexisting Battle 005
+31	GEO_ACC_F0_DGR	MiniBurmecia
+32	GEO_NPC_F0_TBY	Alexandrian BoyA
+33	GEO_MON_F0_EFM	Shadow
+34	GEO_NPC_F3_TBY	Alexandrian BoyB
+35	GEO_ACC_F0_DBR	MiniBrahne
+36	GEO_MON_B3_136	Enemy SilverDragon
+37	GEO_WEP_B1_011	Weapon Hammer
+38	GEO_MON_B3_141	Enemy Maliris
+39	GEO_MAIN_B0_013	Battle Cinna
+40	GEO_NPC_F2_TGR	GirlA
+41	GEO_SUB_W0_012	World Chest
+42	GEO_MAIN_B0_015	Battle Blank
+43	GEO_WEP_B1_077	Weapon Fairy Flute
+44	GEO_WEP_B1_075	Weapon Golem Flute
+45	GEO_MAIN_B0_014	Battle Marcus
+46	GEO_MON_B3_043	Enemy GoblinMage
+47	GEO_MON_B3_051	Enemy Mover
+48	GEO_SUB_F0_RBY	Ruby
+49	GEO_NPC_F0_DAC	Dali ChildA
+50	GEO_NPC_F0_DAL	Dali ManA
+51	GEO_NPC_F0_HUF	YoungWomanB
+52	GEO_NPC_F0_KAC	Hippaul
+53	GEO_NPC_F1_BMG	Black MageA
+54	GEO_NPC_F2_BMG	Black MageB
+55	GEO_NPC_F0_DAF	Dali GirlA
+56	GEO_NPC_F0_G17	NobleladyB
+57	GEO_MON_B3_038	Enemy Yan
+58	GEO_MON_B3_003	Enemy Dendrobium
+59	GEO_MON_B3_013	Enemy HedgehogPie
+60	GEO_MON_B3_014	Enemy Python
+61	GEO_NPC_F3_TGR	Alexandrian GirlA
+62	GEO_SUB_F0_NTA	GenomeC
+63	GEO_NPC_F0_CCB	Pigeon
+64	GEO_NPC_F0_DAW	Dali Woman
+65	GEO_NPC_F0_ORC	Treno Auctioneer
+66	GEO_NPC_F0_RAS	Burmecian SoldierA
+67	GEO_NPC_F0_TRF	Housemaid
+68	GEO_NPC_F1_BAR	Lindblum Pub Barman
+69	GEO_NPC_F1_CCB	Owl
+70	GEO_NPC_F1_CSA	Lindblum Officer
+71	GEO_NPC_F1_CSO	Stationmaster
+72	GEO_NPC_F2_HUF	Mary
+73	GEO_NPC_F3_CSA	Sailor
+74	GEO_NPC_F4_CSA	Erin
+75	GEO_ACC_F0_TBX	ChestA
+76	GEO_MAIN_F1_GRN	Dagger Bis
+77	GEO_MON_B3_063	Enemy Anemone
+78	GEO_MON_B3_062	Enemy WhaleZombie
+79	GEO_MON_B3_060	Enemy GiganOctopus
+80	GEO_MON_B3_067	Enemy Zemzelett
+81	GEO_MON_B3_066	Enemy SandScorpion
+82	GEO_MON_B3_064	Enemy Garuda
+83	GEO_MON_B3_072	Enemy Gargoyle
+84	GEO_MON_B3_042	Enemy BlazerBeetle
+85	GEO_MON_B3_041	Enemy Lamia
+86	GEO_MON_B3_040	Enemy Axolotl
+87	GEO_MON_B3_047	Enemy Zuu
+88	GEO_MON_B3_046	Enemy Serpion
+89	GEO_MON_B3_045	Enemy Cerberus
+90	GEO_MON_B3_044	Enemy Griffin
+91	GEO_ACC_F1_TBX	Chest TerranA
+92	GEO_MON_B3_049	Enemy Gnoll
+93	GEO_MON_B3_048	Enemy Catoblepas
+94	GEO_MON_B3_053	Enemy RingLeader
+95	GEO_MON_B3_052	Enemy Ochu
+96	GEO_MON_B3_050	Enemy Malboro
+97	GEO_MON_B3_056	Enemy AxeBeak
+98	GEO_MAIN_F0_ZDN	Zidane
+99	GEO_NPC_F1_HUF	YoungWomanC
+100	GEO_NPC_F1_CHO	Chocobo Blue
+101	GEO_NPC_F3_APM	ManC
+102	GEO_NPC_F4_JJY	Ramuh
+103	GEO_NPC_F1_WRK	Daguerreo Weaponsmith
+104	GEO_NPC_F2_HTH	ThugA
+105	GEO_MON_B3_023	Enemy ZombieB
+106	GEO_SUB_F0_BRN	Queen Brahne
+107	GEO_SUB_F0_CNA	Cinna
+108	GEO_NPC_F2_HUM	Lindblum ManA
+109	GEO_SUB_F0_MRC	MarcusA
+110	GEO_NPC_F1_HUM	YoungManA
+111	GEO_NPC_F0_APM	ManA
+112	GEO_NPC_F0_BBA	Old Woman
+113	GEO_NPC_F0_BND	Conductor
+114	GEO_NPC_F0_BRI	OglopA
+115	GEO_NPC_F0_CAT	Cat
+116	GEO_NPC_F0_HEK	Gilgamesh
+117	GEO_NPC_F0_JJY	GrandpaA
+118	GEO_NPC_F0_OFF	Alexandrian SoldierB
+119	GEO_NPC_F0_RMF	Red Mage Female
+120	GEO_NPC_F0_RMM	Red Mage Male
+121	GEO_NPC_F0_RTC	Puck
+122	GEO_NPC_F0_TCK	Ticketmaster
+123	GEO_NPC_F0_TMF	Hippolady
+124	GEO_NPC_F0_TMM	FishManB
+125	GEO_MON_B3_113	Enemy BlackWaltz2
+126	GEO_NPC_F0_WRK	Dante
+127	GEO_NPC_F1_BND	TrumpeterA
+128	GEO_NPC_F1_BRI	OglopB
+129	GEO_NPC_F1_MOG	Moogle Female
+130	GEO_NPC_F2_BND	Cymbalist
+131	GEO_NPC_F3_BND	Drummer
+132	GEO_NPC_F4_BND	Violinist
+133	GEO_ACC_F0_MGR	Moogle Book
+134	GEO_ACC_F0_MGP	Moogle QuillA
+135	GEO_MON_B3_022	Enemy Vice
+136	GEO_MON_B3_027	Enemy Ladybug
+137	GEO_MON_B3_026	Enemy GiganToadA
+138	GEO_MON_B3_025	Enemy Sahagin
+139	GEO_MON_B3_024	Unexisting Enemy 024
+140	GEO_MON_B3_029	Unexisting Enemy 029
+141	GEO_MON_B3_028	Enemy Abomination
+142	GEO_MON_B3_033	Enemy Stroper
+143	GEO_MON_B3_032	Enemy Myconid
+144	GEO_MON_B3_031	Enemy FeatherCircle
+145	GEO_MON_B3_030	Enemy Bandersnatch
+146	GEO_MON_B3_037	Enemy LandWorm
+147	GEO_MON_B3_036	Enemy Ash
+148	GEO_MON_B3_035	Enemy Drakan
+149	GEO_MON_B3_034	Enemy WraithBlue
+150	GEO_MON_B3_039	Enemy Clipper
+151	GEO_MON_B3_002	Enemy Fang
+152	GEO_MON_B3_001	Enemy Goblin
+153	GEO_MON_B3_007	Enemy SeekerBat
+154	GEO_MON_B3_006	Enemy Flan
+155	GEO_MON_B3_005	Enemy Bomb
+156	GEO_MON_B3_009	Enemy Ghost
+157	GEO_MON_B3_008	Enemy Wyerd
+158	GEO_MON_B3_012	Enemy Mu
+159	GEO_MON_B3_010	Enemy Ironite
+160	GEO_MON_B3_017	Enemy CarrionWorm
+161	GEO_MON_B3_016	Enemy Mandragora
+162	GEO_MON_B3_015	Enemy Skeleton
+163	GEO_MON_B3_018	Enemy Zaghnol
+164	GEO_MON_B3_082	Enemy Torama
+165	GEO_MON_B3_086	Enemy Dracozombie
+166	GEO_MON_B3_092	Enemy Hecteyes
+167	GEO_SUB_F0_BW3	Black Waltz3
+168	GEO_SUB_F0_BW2	Black Waltz2
+169	GEO_SUB_F0_BW1	Black Waltz1
+170	GEO_SUB_F0_CDW	Hilda
+171	GEO_SUB_F0_TOT	Doctor Tot
+172	GEO_SUB_F0_ZON	Zorn
+173	GEO_NPC_F0_BAR	Pub Waitress
+174	GEO_NPC_F0_FRC	Frog Baby
+175	GEO_NPC_F0_FRF	Frog Female
+176	GEO_NPC_F0_FRM	Frog Male
+177	GEO_NPC_F0_G16	NoblemanA
+178	GEO_NPC_F0_TAD	Frog Tadpole
+179	GEO_NPC_F1_DAL	Dali Innkeeper
+180	GEO_NPC_F1_DAC	Dali ChildB
+181	GEO_NPC_F1_RAS	Burmecian SoldierB
+182	GEO_NPC_F4_CSO	SouthGate Soldier
+183	GEO_NPC_F4_APM	ManB
+184	GEO_MON_B3_054	Enemy Tonberry
+185	GEO_MAIN_F0_GRN	Dagger
+186	GEO_SUB_F2_BAK	Baku Masked
+187	GEO_NPC_F0_OSC	Scholar
+188	GEO_NPC_F1_CSM	Lindblum Aviator
+189	GEO_NPC_F2_CSM	SouthGate Worker
+190	GEO_SUB_F1_BLN	Blank Pluto Knight
+191	GEO_SUB_F2_CID	Cid Oglop
+192	GEO_MAIN_F0_FRJ	Freya
+193	GEO_NPC_F0_DOG	Dog
+194	GEO_NPC_F0_CSA	Lindblum OldAviator
+195	GEO_NPC_F0_GUD	TrumpeterB
+196	GEO_NPC_F2_MOG	Moogle Child
+197	GEO_NPC_F3_CSM	Lindblum WorkerA
+198	GEO_NPC_F4_MOG	Mog
+199	GEO_NPC_F5_MOG	Artemicion
+200	GEO_ACC_F0_V10	Air Cab
+201	GEO_MON_F2_EFM	Unexisting Efm
+202	GEO_MAIN_F3_GRN	Garnet HoodedA
+203	GEO_MAIN_F1_ZDN	Zidane Pluto Knight
+204	GEO_SUB_F0_BTX	Beatrix
+205	GEO_MAIN_F4_GRN	Garnet HoodedB
+206	GEO_NPC_F0_BUC	Burmecian Girl
+207	GEO_SUB_F1_BW3	Black Waltz3 Broken
+208	GEO_NPC_F0_CSM	SouthGate Worker
+209	GEO_NPC_F0_FUK	Burmecian King
+210	GEO_NPC_F0_STR	Lowell
+211	GEO_NPC_F2_CSA	YoungNoblemanD
+212	GEO_NPC_F3_MOG	Stiltzkin
+213	GEO_NPC_F0_G20	YoungNoblemanB
+214	GEO_SUB_F0_KUW	Quan
+215	GEO_SUB_F0_KUT	Quale
+216	GEO_NPC_F0_BUF	Burmecian Woman
+217	GEO_NPC_F0_CSO	Lindblum Soldier
+218	GEO_NPC_F2_CSO	Lindblum Elite Soldier
+219	GEO_NPC_F3_CSO	Minister Artania
+220	GEO_NPC_F0_MOG	Moogle Male
+221	GEO_MON_B3_057	Enemy Epitaph
+222	GEO_ACC_F0_TKT	TicketA
+223	GEO_ACC_F0_GRS	Glass
+224	GEO_ACC_F0_ROP	Jump Rope
+225	GEO_ACC_F0_TNT	Tent
+226	GEO_ACC_F0_BLL	Balloon Red
+227	GEO_ACC_F0_BIN	Purple Bottle
+228	GEO_ACC_F0_MAP	Sealed Letter
+229	GEO_ACC_F0_V03	Airship Blue
+230	GEO_ACC_F0_V02	Airship Yellow
+231	GEO_ACC_F0_V01	Airship RedAndWhite
+232	GEO_ACC_F0_BOT	Madain Sari Boat
+233	GEO_ACC_F0_OPB	Book
+234	GEO_ACC_F0_CUP	Coffee Cup
+235	GEO_ACC_F0_SUP	Stew Pot
+236	GEO_ACC_F1_SUP	Cooked Fish
+237	GEO_ACC_F2_SUP	Stew Plate
+238	GEO_ACC_F0_BBX	Dali Coffin
+239	GEO_ACC_F0_SSH	Soldier Helmet
+240	GEO_ACC_F0_BBT	Dali Barrel
+241	GEO_ACC_F0_CSK	Barrel
+242	GEO_ACC_F0_ELV	PrimaVista Elevator
+243	GEO_ACC_F0_SWD	Sword
+244	GEO_MON_B3_061	Enemy Cactuar
+245	GEO_MON_F0_BFF	Zaghnol
+246	GEO_MON_F0_BAN	Bandersnatch
+247	GEO_MON_F0_FFG	Fang
+248	GEO_MON_F0_MUU	Mu
+249	GEO_MON_F0_TBL	Trick Sparrow
+250	GEO_MON_F0_TOM	Ralvurahva
+251	GEO_MON_F1_TOM	Ralvuimago
+252	GEO_MON_F0_AMD	Armodullahan
+253	GEO_NPC_F2_APF	WomanA
+254	GEO_MON_F0_GRI	Griffin
+255	GEO_MON_F0_KAT	Fabryce
+256	GEO_MON_F0_MOS	Enemy Behemoth
+257	GEO_ACC_F0_HOD	WhiteMage Cloak
+258	GEO_ACC_F0_LTT	Moogle LetterA
+259	GEO_NPC_F0_CHO	Chocobo
+260	GEO_NPC_F0_CHC	Boco
+261	GEO_MON_B3_055	Enemy Veteran
+262	GEO_ACC_F0_CBH	Dali Cart
+263	GEO_MAIN_B2_018	Unexisting Battle 018
+264	GEO_WEP_B1_078	Weapon Hamelin
+265	GEO_MON_B3_059	Enemy MagicVice
+266	GEO_MON_B3_058	Enemy Mimic
+267	GEO_SUB_F0_KJA	Kuja
+268	GEO_NPC_F0_DOK	Conde Priest
+269	GEO_NPC_F0_FLS	Cleyran Priest
+270	GEO_SUB_F0_CID	Cid Human
+271	GEO_MON_F0_DDD	Unexisting Ddd
+272	GEO_NPC_F0_CLD	Cleyran High Priest
+273	GEO_MAIN_F0_KUI	Quina
+274	GEO_SUB_F1_ZON	Thorn
+275	GEO_ACC_F0_HDB	Bell
+276	GEO_ACC_F0_ISI	Unexisting Isi
+277	GEO_ACC_F0_TUR	Pickaxe
+278	GEO_MON_B3_115	Enemy BlackWaltz3
+279	GEO_ACC_F0_FIS	Fishing Rod
+280	GEO_MAIN_B2_017	Unexisting Battle 017
+281	GEO_MAIN_B0_002	Battle DaggerLongHairA
+282	GEO_NPC_F4_CSM	Engineer
+283	GEO_MAIN_B0_003	Battle DaggerLongHairB
+284	GEO_MAIN_B0_009	Battle EikoA
+285	GEO_MAIN_B0_001	Battle ZidaneA
+286	GEO_MAIN_B0_007	Battle SteinerA
+287	GEO_MAIN_B0_005	Battle DaggerShortHairA
+288	GEO_MAIN_B0_004	Battle DaggerShortHairB
+289	GEO_MAIN_B0_008	Battle Quina
+290	GEO_MAIN_B0_011	Battle Freya
+291	GEO_MAIN_B0_010	Battle EikoB
+292	GEO_MAIN_B2_019	Unexisting Battle 019
+293	GEO_MAIN_B2_009	Unexisting Battle 009
+294	GEO_ACC_F0_GRG	Gargan Car
+295	GEO_MON_B3_172	Enemy Quina
+296	GEO_MON_B3_171	Enemy SteinerB
+297	GEO_MON_B3_174	Enemy Freya
+298	GEO_MON_B3_148	Enemy SteinerA
+299	GEO_MON_B3_152	Enemy Zenero
+300	GEO_MON_B3_120	Enemy Thorn
+301	GEO_MON_B3_105	Enemy Baku
+302	GEO_MON_B3_119	Enemy Zorn
+303	GEO_MON_B3_179	Enemy BlackMageB
+304	GEO_MON_B3_178	Enemy BlackMageA
+305	GEO_MON_B3_180	Enemy BlackMageC
+306	GEO_ACC_F1_GRG	Gargant
+307	GEO_SUB_W0_011	World Moogle
+308	GEO_SUB_W0_003	World Chocobo
+309	GEO_SUB_W0_002	World Dagger
+310	GEO_SUB_W0_001	World Zidane
+311	GEO_SUB_W0_023	World Tent
+312	GEO_SUB_W0_022	World Hilda Garde1
+313	GEO_SUB_W0_021	World Cargo Ship
+314	GEO_SUB_W0_019	World AirshipA
+315	GEO_SUB_W0_018	World AirshipB
+316	GEO_SUB_W0_013	World AirshipC
+317	GEO_SUB_W0_010	World Invincible
+318	GEO_SUB_W0_016	World AirshipD
+319	GEO_SUB_W0_015	World AirshipE
+320	GEO_SUB_W0_009	World Hilda Garde3
+321	GEO_SUB_W0_008	World Blue Narciss
+322	GEO_WEP_B1_080	Weapon Angel Flute
+323	GEO_MON_B3_065	Enemy Nymph
+324	GEO_MON_B3_068	Enemy Adamantoise
+325	GEO_MON_B3_069	Enemy Amdusias
+326	GEO_MON_B3_073	Enemy Troll
+327	GEO_MON_B3_071	Enemy Ogre
+328	GEO_MON_B3_070	Enemy Agares
+329	GEO_MON_B3_074	Enemy Yeti
+330	GEO_MON_B3_077	Enemy Dragonfly
+331	GEO_MON_B3_076	Enemy VepalBlue
+332	GEO_MON_B3_075	Enemy Jabberwock
+333	GEO_MON_B3_079	Enemy Grenade
+334	GEO_MON_B3_078	Enemy Armstrong
+335	GEO_MON_B3_080	Enemy RagtimeMouse
+336	GEO_MON_B3_083	Enemy Behemoth
+337	GEO_MON_B3_081	Enemy Chimera
+338	GEO_MON_B3_085	Enemy ShellDragon
+339	GEO_MON_B3_084	Enemy SandGolem
+340	GEO_MON_B3_087	Enemy WormHydra
+341	GEO_MON_B3_088	Enemy Abadon
+342	GEO_MON_B3_093	Enemy Stilva
+343	GEO_MON_B3_094	Enemy IronMan
+344	GEO_MON_B3_103	Enemy Armodullahan
+345	GEO_MON_B3_108	Enemy PlantSpider
+346	GEO_MON_B3_112	Enemy Sealion
+347	GEO_MON_F2_EFM	Enemy PlantBrain
+348	GEO_MON_B3_117	Enemy Ralvurahva
+349	GEO_MON_B3_114	Enemy Gizamaluke
+350	GEO_MON_B3_118	Enemy Antlion
+351	GEO_MON_B3_140	Enemy Lich
+352	GEO_MON_B3_121	Enemy Ralvuimago
+353	GEO_MON_B3_126	Enemy Tantarian
+354	GEO_MON_B3_130	Enemy ValiaPira
+355	GEO_MON_B3_166	Enemy GrandDragon
+356	GEO_MON_B3_187	Enemy True
+357	GEO_MON_B3_188	Enemy False
+358	GEO_MAIN_B0_017	Battle Beatrix
+359	GEO_MON_B3_106	Enemy KingLeo
+360	GEO_NPC_F5_CSM	Worker
+361	GEO_NPC_F6_CSM	Unexisting Csm
+362	GEO_MON_B3_123	Enemy Hilgigars
+363	GEO_MON_B3_124	Enemy Soulcage
+364	GEO_MON_B3_132	Enemy EarthGuardian
+365	GEO_ACC_F0_CRS	Mill Shovels
+366	GEO_WEP_B1_027	Weapon Broadsword
+367	GEO_WEP_B1_038	Weapon Ultima Sword
+368	GEO_SUB_F0_SBW	Lani
+369	GEO_MON_B3_167	Enemy GimmeCat
+370	GEO_MON_B3_143	Enemy Tiamat
+371	GEO_MON_B3_131	Enemy Taharka
+372	GEO_SUB_W0_007	Unexisting World 007
+373	GEO_SUB_W0_006	Unexisting World 006
+374	GEO_SUB_W0_005	Unexisting World 005
+375	GEO_SUB_W0_004	Unexisting World 004
+376	GEO_NPC_F2_JJY	GrandpaB
+377	GEO_ACC_F0_LNW	Lani Axe
+378	GEO_MON_B3_142	Enemy Kraken
+379	GEO_MON_B3_102	Enemy Grimlock
+380	GEO_SUB_F0_FLT	Fratley
+381	GEO_MAIN_F9_GRN	Garnet Child
+382	GEO_SUB_F0_GRL	Garland
+383	GEO_WEP_B1_040	Weapon Ragnarok
+384	GEO_WEP_B1_029	Weapon Mythril Sword
+385	GEO_WEP_B1_028	Weapon Iron Sword
+386	GEO_WEP_B1_033	Weapon Diamond Sword
+387	GEO_WEP_B1_032	Weapon Coral Sword
+388	GEO_WEP_B1_031	Weapon Ice Brand
+389	GEO_WEP_B1_030	Weapon Blood Sword
+390	GEO_WEP_B1_037	Weapon Save The Queen
+391	GEO_WEP_B1_035	Weapon Rune Blade
+392	GEO_WEP_B1_034	Weapon Flame Saber
+393	GEO_ACC_F1_BTN	LibraryA
+394	GEO_ACC_F2_BTN	LibraryB
+395	GEO_ACC_F0_CER	BlueMagicLight
+396	GEO_ACC_F1_LTT	Letter
+397	GEO_ACC_F1_TKT	TicketB
+398	GEO_MON_B3_157	Enemy FriendlyMu
+399	GEO_MON_B3_156	Enemy WraithRed
+400	GEO_MON_B3_158	Enemy FriendlyGhost
+401	GEO_MON_B3_162	Enemy FriendlyFeatherCircle
+402	GEO_MON_B3_160	Enemy FriendlyYeti
+403	GEO_MON_B3_165	Enemy FriendlyYan
+404	GEO_MON_B3_164	Enemy FriendlyGaruda
+405	GEO_MON_B3_159	Enemy FriendlyLadybug
+406	GEO_ACC_F0_GAB	Gargan Plate
+407	GEO_ACC_F0_LIF	Oeilvert Elevator
+408	GEO_ACC_F0_LEV	GarganRoo Lever
+409	GEO_ACC_F0_MAK	Camp Fire
+410	GEO_MON_B3_122	Enemy Lani
+411	GEO_ACC_F0_BON	Bowl
+412	GEO_NPC_F0_HTH	ThugB
+413	GEO_WEP_B1_051	Weapon Dragon Hair
+414	GEO_ACC_F0_DLF	Daguerreo ElevatorA
+415	GEO_ACC_F0_NEP	Neptune Statue
+416	GEO_MON_B3_137	Enemy Meltigemini
+417	GEO_NPC_F0_G19	Queen Stella
+418	GEO_NPC_F1_TGR	GirlB
+419	GEO_MAIN_F5_GRN	Dagger Queen
+420	GEO_NPC_F0_DOC	Conde ChildA
+421	GEO_NPC_F0_DOF	Conde FemaleA
+422	GEO_NPC_F0_DOM	Conde MaleA
+423	GEO_NPC_F1_FRM	Frog Gold
+424	GEO_NPC_F1_TBY	Treno Child
+425	GEO_SUB_F1_CID	Cid Frog
+426	GEO_SUB_F4_SSB	Treno Guard
+427	GEO_MON_B3_155	Enemy Beatrix
+428	GEO_MON_B3_107	Enemy MaskedMan
+429	GEO_MON_B3_183	Enemy BakuMaskRight
+430	GEO_MON_B3_184	Enemy BakuMaskLeft
+431	GEO_NPC_F0_NAN	Gaza Priest
+432	GEO_MAIN_F2_ZDN	Hooded Mystery Man
+433	GEO_ACC_F0_DAG	Dagger Weapon
+434	GEO_ACC_F0_HKG	Earth Mirror
+435	GEO_ACC_F0_KOR	Ice BlockA
+436	GEO_ACC_F0_TRK	Lindblum Truck
+437	GEO_ACC_F0_BLK	Terran Urn
+438	GEO_ACC_F0_KOS	Ice Shard
+439	GEO_ACC_F0_KOM	Ice BlockB
+440	GEO_WEP_B1_056	Weapon Dragon Claws
+441	GEO_WEP_B1_016	Weapon Zorlin Shape
+442	GEO_MON_F0_CLB	Antlion
+443	GEO_MAIN_F0_EIK	Eiko
+444	GEO_MAIN_B0_012	Battle Amarant
+445	GEO_MON_B3_181	Enemy Quale
+446	GEO_MON_B3_185	Enemy Garland
+447	GEO_NPC_F0_CLM	Cleyran Maiden
+448	GEO_MAIN_B2_012	Unexisting Battle 012
+449	GEO_MAIN_B2_016	Unexisting Battle 016
+450	GEO_MON_B3_111	Enemy BlackWaltz1
+451	GEO_MON_B3_190	Enemy Crawler
+452	GEO_SUB_W0_025	World Chocobo Garden
+453	GEO_WEP_B1_063	Weapon Multina Racket
+454	GEO_WEP_B1_062	Weapon Air Racket
+455	GEO_WEP_B1_061	Weapon Rune Claws
+456	GEO_WEP_B1_060	Weapon Duel Claws
+457	GEO_WEP_B1_067	Weapon Tiger Racket
+458	GEO_WEP_B1_066	Weapon Priest Racket
+459	GEO_WEP_B1_065	Weapon Mythril Racket
+460	GEO_WEP_B1_064	Weapon Magic Racket
+461	GEO_WEP_B1_068	Weapon Rod
+462	GEO_WEP_B1_073	Weapon Wizard Rod
+463	GEO_WEP_B1_072	Weapon Asura Rod
+464	GEO_WEP_B1_074	Weapon Whale Whisker
+465	GEO_WEP_B1_042	Weapon Javelin
+466	GEO_WEP_B1_047	Weapon Heavy Lance
+467	GEO_WEP_B1_046	Weapon Trident
+468	GEO_WEP_B1_044	Weapon Partisan
+469	GEO_WEP_B1_049	Weapon Holy Lance
+470	GEO_WEP_B1_048	Weapon Obelisk
+471	GEO_WEP_B1_052	Weapon Cat Claws
+472	GEO_WEP_B1_055	Weapon Scissor Fang
+473	GEO_WEP_B1_059	Weapon Kaiser Knuckles
+474	GEO_WEP_B1_058	Weapon Avenger
+475	GEO_WEP_B1_013	Weapon Mage Masher
+476	GEO_WEP_B1_012	Weapon Dagger
+477	GEO_WEP_B1_015	Weapon Gladius
+478	GEO_WEP_B1_081	Weapon Mage Staff
+479	GEO_WEP_B1_087	Weapon Octagon Rod
+480	GEO_WEP_B1_086	Weapon Cypress Pile
+481	GEO_WEP_B1_085	Weapon Oak Staff
+482	GEO_WEP_B1_089	Weapon Mace Of Zeus
+483	GEO_WEP_B1_088	Weapon High Mage Staff
+484	GEO_WEP_B1_090	Weapon Fork
+485	GEO_WEP_B1_095	Weapon Gastro Fork
+486	GEO_WEP_B1_094	Weapon Bistro Fork
+487	GEO_ACC_F0_ORD	Ipsen Pot
+488	GEO_ACC_F0_V11	Canal Boat
+489	GEO_ACC_F0_WRE	Funeral Flowers
+490	GEO_ACC_F0_ZBR	Gysahl Greens Bag
+491	GEO_WEP_B1_069	Weapon Mythril Rod
+492	GEO_WEP_B1_071	Weapon Healing Rod
+493	GEO_WEP_B1_070	Weapon Stardust Rod
+494	GEO_WEP_B1_076	Weapon Lamia Flute
+495	GEO_WEP_B1_079	Weapon Siren Flute
+496	GEO_WEP_B1_043	Weapon Mythril Spear
+497	GEO_WEP_B1_045	Weapon Ice Lance
+498	GEO_WEP_B1_053	Weapon Poison Knuckles
+499	GEO_WEP_B1_057	Weapon Tiger Fangs
+500	GEO_WEP_B1_054	Weapon Mythril Claws
+501	GEO_WEP_B1_014	Weapon Mythril Dagger
+502	GEO_WEP_B1_083	Weapon Ice Staff
+503	GEO_WEP_B1_082	Weapon Flame Staff
+504	GEO_WEP_B1_084	Weapon Lightning Staff
+505	GEO_WEP_B1_093	Weapon Silver Fork
+506	GEO_WEP_B1_092	Weapon Mythril Fork
+507	GEO_WEP_B1_091	Weapon Needle Fork
+508	GEO_ACC_F0_WEA	Cloak
+509	GEO_MAIN_F0_SLM	Amarant
+510	GEO_MAIN_B2_014	Unexisting Battle 014
+511	GEO_MAIN_B2_027	Unexisting Battle 027
+512	GEO_MON_B3_128	Enemy Ark
+513	GEO_MAIN_B2_003	Unexisting Battle 003
+514	GEO_WEP_B1_023	Weapon Sargatanas
+515	GEO_WEP_B1_022	Weapon Angel Bless
+516	GEO_WEP_B1_021	Weapon Rune Tooth
+517	GEO_WEP_B1_020	Weapon Exploda
+518	GEO_WEP_B1_026	Weapon Ultima Weapon
+519	GEO_WEP_B1_025	Weapon The Tower
+520	GEO_WEP_B1_024	Weapon Masamune
+521	GEO_WEP_B1_019	Weapon The Ogre
+522	GEO_WEP_B1_018	Weapon Butterfly Sword
+523	GEO_ACC_F0_YIB	FossileRoo Axe
+524	GEO_MON_F1_EFM	Plant Spider
+525	GEO_ACC_F1_HDB	Silver Bell
+526	GEO_MAIN_F0_STD	Steiner holding Dagger
+527	GEO_WEP_B1_017	Weapon Orichalcon
+528	GEO_MON_F0_DRA	Gizamaluke
+529	GEO_MON_F0_EEE	Earth Guardian
+530	GEO_MON_F0_FFF	Fire Guardian
+531	GEO_SUB_F0_KJG	Kuja Trance
+532	GEO_MAIN_F0_ZDD	Zidane holding Dagger
+533	GEO_MON_F0_DAH	Taharka
+534	GEO_MON_F0_RAM	Ramuh Mighty
+535	GEO_MON_F0_WWW	Wind Guardian
+536	GEO_ACC_F0_EGG	Chocobo Egg
+537	GEO_ACC_F0_GAS	Gargan Flower
+538	GEO_ACC_F0_KGG	Chocobo Egg
+539	GEO_SUB_F0_NTC	Mikoto
+540	GEO_SUB_F0_NTB	GenomeA
+541	GEO_SUB_F0_NTD	GenomeB
+542	GEO_NPC_F0_CHD	Fat Chocobo
+543	GEO_NPC_F1_G17	NobleladyC
+544	GEO_NPC_F1_OSC	LibrarianB
+545	GEO_MON_B3_138	Enemy NovaDragon
+546	GEO_MON_B3_189	Enemy CaveImp
+547	GEO_NPC_F1_HTH	Drunk
+548	GEO_MON_B3_161	Enemy FriendlyNymph
+549	GEO_NPC_F1_DOC	Conde ChildB
+550	GEO_NPC_F1_DOF	Conde FemaleB
+551	GEO_NPC_F1_DOM	Conde MaleB
+552	GEO_NPC_F2_DOM	Unexisting Dom
+553	GEO_MON_B3_163	Enemy FriendlyJabberwock
+554	GEO_MAIN_B2_007	Unexisting Battle 007
+555	GEO_ACC_F0_STQ	Save The Queen
+556	GEO_MON_B3_127	Enemy Mistodon
+557	GEO_MON_B3_149	Enemy Garnet
+558	GEO_MON_B3_151	Enemy Vivi
+559	GEO_NPC_F1_APM	ManD
+560	GEO_MAIN_B2_022	Unexisting Battle 022
+561	GEO_MAIN_B2_021	Unexisting Battle 021
+562	GEO_MAIN_B2_020	Unexisting Battle 020
+563	GEO_MAIN_B2_028	Unexisting Battle 028
+564	GEO_NPC_F1_DOK	Conde HighPriest
+565	GEO_MAIN_B2_011	Unexisting Battle 011
+566	GEO_MON_B3_145	Enemy TranceKujaB
+567	GEO_MON_B3_144	Enemy TranceKujaA
+568	GEO_MAIN_B2_002	Unexisting Battle 002
+569	GEO_MON_B3_168	Enemy Zidane
+570	GEO_MON_B3_173	Enemy Eiko
+571	GEO_MON_B3_170	Enemy ViviB
+572	GEO_MON_B3_175	Enemy Amarant
+573	GEO_MON_B3_182	Enemy ScarletHair
+574	GEO_MON_F0_MKM	Mistodon
+575	GEO_MON_F0_HHP	Enemy HedgehogPie
+576	GEO_MON_B3_146	Enemy Hades
+577	GEO_ACC_F1_BLL	Balloon Blue
+578	GEO_ACC_F2_BLL	Balloon Yellow
+579	GEO_ACC_F3_BLL	Balloon Green
+580	GEO_MAIN_B0_023	Battle TranceZidaneA
+581	GEO_MAIN_B0_022	Battle TranceZidaneB
+582	GEO_MAIN_B0_026	Battle TranceDaggerShortHairA
+583	GEO_MAIN_B0_024	Battle TranceDaggerLongHairA
+584	GEO_MAIN_B0_028	Battle TranceVivi
+585	GEO_MAIN_B0_033	Battle TranceFreya
+586	GEO_ACC_F0_ISB	PinnacleRocks Stone
+587	GEO_ACC_F1_ISB	Shrine TrapWall
+588	GEO_ACC_F0_FS3	FishA
+589	GEO_ACC_F0_FS2	FishB
+590	GEO_ACC_F0_FS1	FishC
+591	GEO_MON_B3_177	Enemy Soldier
+592	GEO_MON_B3_154	Enemy PlutoKnight
+593	GEO_MON_B3_116	Enemy BlackWaltz3Broken
+594	GEO_WEP_B1_041	Weapon Excalibur II
+595	GEO_WEP_B1_039	Weapon Excalibur
+596	GEO_ACC_F0_ELE	Iifa Leave
+597	GEO_NPC_F3_HUF	YoungWomanD
+598	GEO_NPC_F1_GUD	Crier Owl
+599	GEO_NPC_F3_JJY	EstoGaza OldMan
+600	GEO_NPC_F7_CSM	Lindblum WorkerB
+601	GEO_MAIN_B0_027	Battle TranceDaggerShortHairB
+602	GEO_MAIN_B0_025	Battle TranceDaggerLongHairB
+603	GEO_NPC_F2_DAL	SeriousMan
+604	GEO_NPC_F1_DAF	Dali GirlB
+605	GEO_WEP_B1_050	Weapon Kain Lance
+606	GEO_MAIN_B0_029	Battle TranceSteiner
+607	GEO_MAIN_B0_030	Battle TranceQuina
+608	GEO_MAIN_B0_016	Battle BlankAsPluto
+609	GEO_ACC_F0_TKE	Wood Staff
+610	GEO_MON_B3_176	Enemy RedDragon
+611	GEO_NPC_F1_DOG	Unexisting Dog
+612	GEO_NPC_F1_G20	YoungNoblemanC
+613	GEO_NPC_F2_CHO	Chocobo Red
+614	GEO_NPC_F3_CHO	Chocobo Navy
+615	GEO_NPC_F4_CHO	Chocobo Gold
+616	GEO_MON_F0_CDR	Red Dragon
+617	GEO_MON_F0_AMS	Amduscias
+618	GEO_MON_B3_193	Enemy KrakenCrystal
+619	GEO_MON_B3_192	Enemy MalirisCrystal
+620	GEO_MON_B3_191	Enemy LichCrystal
+621	GEO_MON_B3_194	Enemy TiamatCrystal
+622	GEO_ACC_F0_DLB	Daguerreo ElevatorB
+623	GEO_NPC_F0_CHE	Unexisting Che
+624	GEO_NPC_F1_CAT	Cat Brown
+625	GEO_ACC_F0_TNB	Palace Scale
+626	GEO_ACC_F0_WT0	Palace WeightWood
+627	GEO_ACC_F0_LG2	Plank
+628	GEO_ACC_F0_LG1	WoodBeam
+629	GEO_WEP_B1_036	Weapon Defender
+630	GEO_ACC_F0_WT3	Palace WeightIron
+631	GEO_ACC_F0_WT2	Palace WeightStone
+632	GEO_ACC_F0_WT1	Palace WeightClay
+633	GEO_ACC_F1_HKG	Water Mirror
+634	GEO_ACC_F2_HKG	Fire Mirror
+635	GEO_ACC_F3_HKG	Wind Mirror
+636	GEO_ACC_F0_IRF	IpsenCastle Elevator
+637	GEO_ACC_F0_EYE	Big Eye
+638	GEO_ACC_F0_GNT	Garnet Stone
+639	GEO_MON_B3_195	Enemy Blank
+640	GEO_ACC_F0_YRI	Mythril Spear
+641	GEO_ACC_F0_HSK	Gulug Stone
+642	GEO_ACC_F0_RBN	Mog Ribbon
+643	GEO_NPC_F2_DAC	Boy
+644	GEO_MAIN_B0_032	Battle TranceEikoA
+645	GEO_MAIN_B0_031	Battle TranceEikoB
+646	GEO_NPC_F1_APF	WomanB
+647	GEO_NPC_F1_JJY	GrandpaC
+648	GEO_MAIN_B0_034	Battle TranceAmarant
+649	GEO_MAIN_B2_CAM	Unexisting Battle Cam
+650	GEO_MAIN_B2_026	Unexisting Battle 026
+651	GEO_MAIN_B4_003	Unexisting Battle 003
+652	GEO_MAIN_B4_002	Unexisting Battle 002
+653	GEO_MAIN_B4_004	Unexisting Battle 004
+654	GEO_MAIN_B4_005	Unexisting Battle 005
+655	GEO_MAIN_B0_018	Battle SteinerB
+656	GEO_MAIN_B4_006	Unexisting Battle 006
+657	GEO_MAIN_B4_007	Unexisting Battle 007
+658	GEO_MAIN_F1_STN	Steiner Bis
+659	GEO_SUB_F7_BLN	BlankB
+660	GEO_SUB_F7_MRC	MarcusB
+661	GEO_SUB_F7_CNA	CinnaB
+662	GEO_MAIN_F7_VIV	ViviB
+663	GEO_MON_B3_197	Enemy GiganToadB
+664	GEO_MON_B3_198	Enemy Benero
+665	GEO_SUB_F0_MOM	Jane Hooded
+666	GEO_MAIN_F8_GRN	Garnet HoodedC
+667	GEO_SUB_F3_KJA	Kuja Burned
+668	GEO_MAIN_F3_ZDN	Unexisting Zdn
+669	GEO_MAIN_F4_ZDN	Unexisting Zdn
+670	GEO_MAIN_F5_ZDN	Unexisting Zdn
+671	GEO_MON_B3_169	Enemy Dagger
+672	GEO_MON_B3_199	Enemy Necron
+673	GEO_MON_B3_200	Enemy DummyB
+674	GEO_NPC_F5_CSA	YoungManB
+675	GEO_NPC_F6_CSA	YoungWomanE
+676	GEO_MON_B3_205	Enemy VepalRed
+677	GEO_NPC_F1_KAC	Treno Hippo
+678	GEO_NPC_F2_KAC	Treno HippoPal
+679	GEO_ACC_F1_MGP	Moogle QuillB
+680	GEO_ACC_F2_LTT	Moogle LetterB
+681	GEO_ACC_F1_SWD	Broadsword
+695	GEO_MAIN_B2_023	Unexisting Battle 023
+696	GEO_MAIN_B2_024	Unexisting Battle 024
+697	GEO_MON_B3_201	Unexisting Enemy 201
+698	GEO_MON_B3_202	Unexisting Enemy 202
+699	GEO_MON_B3_203	Unexisting Enemy 203
+700	GEO_MON_B3_204	Unexisting Enemy 204
+701	GEO_ACC_F2_TBX	ChestB
+702	GEO_ACC_F3_TBX	Chest TerranB
+5414	GEO_MAIN_B0_000	Battle ZidaneB
+5415	GEO_MAIN_B0_006	Battle Vivi
+5458	GEO_MON_B3_011	Enemy Basilisk
+5459	GEO_MON_B3_019	Enemy LizardMan
+5460	GEO_MON_B3_021	Enemy CarveSpider
+5461	GEO_MON_F0_EFM	Enemy PrisonCage
+5464	GEO_SUB_F0_BAK	Baku
+5467	GEO_SUB_F0_BLN	Blank
+5468	GEO_NPC_F0_BMG	Black MageD
+5474	GEO_NPC_F0_COK	Cook
+5476	GEO_NPC_F0_G18	OldNoblemanA
+5478	GEO_NPC_F0_HUM	Lindblum ManB
+5488	GEO_SUB_F0_SSB	Pluto KnightA
+5489	GEO_MAIN_F0_STN	Steiner
+5492	GEO_NPC_F0_TGR	Alexandrian GirlB
+5500	GEO_SUB_F0_ZNR	Nero
+5501	GEO_SUB_F1_BAK	King Leo
+5505	GEO_SUB_F1_SSB	Naked KnightA
+5509	GEO_SUB_F2_SSB	Kohel
+5511	GEO_SUB_F3_SSB	Naked KnightB
