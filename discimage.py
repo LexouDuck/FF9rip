@@ -1,6 +1,6 @@
 """
 Pull FF9.IMG out of a PlayStation disc image (.bin/.cue raw 2352-byte sectors,
-or a 2048-byte .iso) by reading the ISO9660 file system. No external tools needed.
+or a 2048-byte .iso; .bin.ecm files are decoded first by ecm.py) by reading the ISO9660 file system. No external tools needed.
 """
 import os
 import re
@@ -9,10 +9,19 @@ import struct
 SYNC = b"\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00"
 
 
+def bin_from_cue(cue):
+    with open(cue, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = re.match(r'\s*FILE\s+"?(.+?)"?\s+BINARY', line, re.I)
+            if m:
+                return os.path.join(os.path.dirname(cue), m.group(1))
+    raise ValueError(f"{cue}: no BINARY FILE entry")
+
+
 class DiscImage:
     def __init__(self, path):
         if path.lower().endswith(".cue"):
-            path = self._bin_from_cue(path)
+            path = bin_from_cue(path)
         self.path = path
         self.f = open(path, "rb")
         head = self.f.read(16)
@@ -25,16 +34,8 @@ class DiscImage:
         elif size % 2048 == 0:
             self.sector_size, self.data_offset = 2048, 0
         else:
-            raise ValueError(f"{path}: unrecognised disc image layout (convert .chd/.pbp to .bin/.cue first)")
-
-    @staticmethod
-    def _bin_from_cue(cue):
-        with open(cue, encoding="utf-8", errors="replace") as f:
-            for line in f:
-                m = re.match(r'\s*FILE\s+"?(.+?)"?\s+BINARY', line, re.I)
-                if m:
-                    return os.path.join(os.path.dirname(cue), m.group(1))
-        raise ValueError(f"{cue}: no BINARY FILE entry")
+            raise ValueError(f"{path}: unrecognised disc image (supported: .cue, .bin, .iso, .bin.ecm, FF9.IMG; "
+                             f"convert .chd/.pbp to .bin/.cue first)")
 
     def read_sectors(self, lba, count):
         out = bytearray()

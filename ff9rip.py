@@ -4,6 +4,7 @@ ff9rip - batch-rip 3D models from the PlayStation version of Final Fantasy IX.
 
 Usage:
     python ff9rip.py DISC1.cue DISC2.cue DISC3.cue DISC4.cue -o out/
+    python ff9rip.py "Disc 1.bin.ecm" "Disc 2.bin.ecm" ... -o out/
     python ff9rip.py FF9.IMG -o out/ --dirs 7,10 --only 152,285
 
 Each model gets its own folder containing:
@@ -71,16 +72,41 @@ def safe(s):
 
 
 def open_image(path, tmpdir):
-    """Accept FF9.IMG directly or a disc image containing it."""
+    """Accept FF9.IMG directly, or a disc image containing it: .cue, .bin, .iso, .bin.ecm
+    (or a .cue whose .bin is only present as .bin.ecm)."""
+    import ecm
+    from discimage import DiscImage, bin_from_cue
     with open(path, "rb") as f:
         if f.read(4) == b"FF9 ":
             return path
-    from discimage import DiscImage
-    disc = DiscImage(path)
+    src = path
+    if path.lower().endswith(".cue"):
+        src = bin_from_cue(path)
+        if not os.path.exists(src) and os.path.exists(src + ".ecm"):
+            src += ".ecm"
+        elif not os.path.exists(src):
+            raise SystemExit(f"{path} refers to {os.path.basename(src)}, which doesn't exist next to it")
+    decoded = None
+    if ecm.is_ecm(src):
+        decoded = os.path.join(tmpdir, safe(os.path.basename(src)) + ".bin")
+        name = os.path.basename(src)
+
+        def progress(done, total):
+            print(f"\r  decoding {name}: {100 * done // max(total, 1)}%", end="", flush=True)
+
+        try:
+            ecm.decode(src, decoded, progress=progress)
+        except ecm.ECMError as e:
+            raise SystemExit(f"\n{e}")
+        print(f"\r  decoding {name}: done, checksum OK", flush=True)
+        src = decoded
+    disc = DiscImage(src)
     dest = os.path.join(tmpdir, safe(os.path.basename(path)) + ".FF9.IMG")
     print(f"  extracting FF9.IMG from {os.path.basename(path)} ...", flush=True)
     disc.extract("FF9.IMG", dest)
     disc.close()
+    if decoded:
+        os.remove(decoded)   # free ~700 MB of temporary space per disc
     return dest
 
 
@@ -298,7 +324,7 @@ def export_variant(grp, var, vno, anims, tier, outdir, model_names, args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso)")
+    ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso/.bin.ecm)")
     ap.add_argument("-o", "--out", default="ff9_models", help="output folder (default: ff9_models)")
     ap.add_argument("--dirs", default="3,4,7,8,10",
                     help="FF9.IMG directories to rip: 3 world, 4 field, 7 enemies, 8 weapons, 10 party "

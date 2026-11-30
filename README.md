@@ -27,6 +27,9 @@ pip install numpy pillow
 # all four discs at once (duplicates are merged, animations are pooled across discs)
 python ff9rip.py "FF9 (Disc 1).cue" "FF9 (Disc 2).cue" "FF9 (Disc 3).cue" "FF9 (Disc 4).cue" -o ff9_models
 
+# ECM-compressed images work too: pass the .bin.ecm, or the .cue (its .bin may exist only as .bin.ecm)
+python ff9rip.py "FF9 (Disc 1).bin.ecm" "FF9 (Disc 2).bin.ecm" "FF9 (Disc 3).bin.ecm" "FF9 (Disc 4).bin.ecm" -o ff9_models
+
 # or an FF9.IMG pulled out of a disc with 7-Zip
 python ff9rip.py FF9.IMG -o ff9_models
 
@@ -35,7 +38,11 @@ python ff9rip.py FF9.IMG -o out --dirs 7,10          # enemies + party
 python ff9rip.py FF9.IMG -o out --only 152,285       # Goblin + Battle Zidane
 ```
 
-Inputs can be `.cue`, raw `.bin` (2352-byte sectors), `.iso`, or `FF9.IMG` itself.
+Inputs can be `.cue`, raw `.bin` (2352-byte sectors), `.iso`, `.bin.ecm`, or `FF9.IMG` itself.
+`.ecm` images are decoded to a temporary `.bin`, which needs about 700 MB of free space per disc
+and is deleted as soon as FF9.IMG has been extracted. That takes ~30 s per disc. The checksum
+stored in the `.ecm` is verified, so a corrupt or truncated download is reported instead of
+producing broken models.
 `.chd` / `.pbp` images must be converted to `.bin/.cue` first (e.g. `chdman extractcd`).
 
 Options:
@@ -110,19 +117,31 @@ Weapons have no animations in the game data.
 | `exporters.py` | GLB + OBJ/MTL/PNG writers |
 | `collada.py` | DAE writer |
 | `discimage.py` | ISO9660 reader to pull FF9.IMG out of `.bin/.cue/.iso` |
+| `ecm.py` | `.bin.ecm` decoder (rebuilds sector EDC/ECC; usable on its own, see below) |
 | `model_names.tsv` | 710 model IDs → internal code + readable name |
 | `animation_names.tsv` | 14,111 animation IDs → internal names |
 | `tools/render_glb.py` | optional: software-render a GLB (any clip/frame) to a PNG preview |
+
+## Decoding an .ecm on its own
+
+`ecm.py` is a full ECM decoder. If you want the plain `.bin` for an emulator:
+
+```
+python -c "import ecm; ecm.decode('Disc 1.bin.ecm', 'Disc 1.bin')"
+```
 
 ## Verification done
 
 On disc 1: 446/446 GLBs pass the Khronos glTF Validator with 0 errors and 0 warnings. 446/446
 DAEs parse with pycollada. GLB, DAE and OBJ were imported into Blender 4.2 and give the same
 geometry for the same clip/frame. Orientation was checked against Beatrix's eyepatch (right
-eye), so models are not mirrored.
+eye), so models are not mirrored. The ECM decoder was tested against a line-by-line port of
+the reference `ecm.c`: Mode 1 and Mode 2 Form 1/2 sectors, literals, corrupt checksums and
+truncated files. A full-size disc image round-trips byte-exact.
 
 ## Credits
 
+- ECM format: Neill Corlett's ECM tools (as maintained in alucryd's ecm-tools).
 - Format research: the Qhimm.com community; arcanis' trivia.ff9 wiki;
   Chev's [FF9_Blender_Importer](https://github.com/Chevluh/FF9_Blender_Importer), whose
   coordinate conventions this tool reproduces.
