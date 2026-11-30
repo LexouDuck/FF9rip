@@ -206,6 +206,11 @@ class _Buf:
         return len(self.accessors) - 1
 
 
+# The PS1 renders these models without lighting: textures are shown as-is (every polygon's
+# colour is the neutral 128,128,128 that leaves the texture unchanged), so materials are unlit.
+UNLIT = "KHR_materials_unlit"
+
+
 def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=None):
     buf = _Buf()
     nb = len(mesh.bones)
@@ -236,11 +241,13 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, ex
             gl_textures.append(dict(sampler=0, source=len(images) - 1))
             materials.append(dict(name=f"mat{m:02d}", alphaMode="MASK", alphaCutoff=0.5,
                                   pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(gl_textures) - 1),
-                                                            metallicFactor=0.0, roughnessFactor=1.0)))
+                                                            metallicFactor=0.0, roughnessFactor=1.0),
+                                  extensions={UNLIT: {}}))
         else:
             materials.append(dict(name="untextured",
                                   pbrMetallicRoughness=dict(baseColorFactor=[0.5, 0.5, 0.5, 1.0],
-                                                            metallicFactor=0.0, roughnessFactor=1.0)))
+                                                            metallicFactor=0.0, roughnessFactor=1.0),
+                                  extensions={UNLIT: {}}))
         mat_index[m] = len(materials) - 1
 
     primitives = []
@@ -293,6 +300,7 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, ex
                     samplers=[dict(magFilter=9728, minFilter=9728, wrapS=10497, wrapT=10497)])
     if gl_anims:
         gltf["animations"] = gl_anims
+    gltf["extensionsUsed"] = [UNLIT]
     if extras:
         gltf["asset"]["extras"] = extras
     while len(buf.data) % 4:
@@ -334,8 +342,9 @@ def write_obj(folder, name, prims, textures):
         if mname in written:
             continue
         written.add(mname)
+        # illum 0: colour only, no lighting (as on the PS1)
         mtl_lines += ["", f"newmtl {mname}", "Ka 1.000 1.000 1.000", "Kd 1.000 1.000 1.000",
-                      "Ks 0.000 0.000 0.000", "d 1.0", "illum 1"]
+                      "Ks 0.000 0.000 0.000", "d 1.0", "illum 0"]
         if m >= 0:
             mtl_lines.append(f"map_Kd {name}_tex{m:02d}.png")
         else:

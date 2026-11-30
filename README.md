@@ -84,6 +84,16 @@ the same way and the body parts are piled into a line. So the bind pose is taken
 frame of the model's idle animation (`IDLE`, or clip `_000` for battle models). The manifest
 column `bind_pose` says which. `--rest-pose` gives you the raw version if you want it.
 
+## Shading
+
+The PS1 draws these models without lighting: the texture colour is what you see. Every
+polygon's colour value is the neutral 128,128,128 (which leaves the texture unchanged), and
+field scenes tint models at runtime, not through model data. So the GLB materials use
+`KHR_materials_unlit` (supported by Blender, three.js, Babylon, Godot and others), and the OBJ
+materials use `illum 0` (colour only, no lighting). The DAE keeps a plain Lambert material with
+the texture as diffuse: COLLADA's unlit `<constant>` shader comes into Blender 4.x as a black
+material, so it would do more harm than good.
+
 ## Animation timing
 
 The game advances one animation frame per logic tick, and the PS1 logic runs at 15 ticks/s in
