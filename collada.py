@@ -17,7 +17,7 @@ def _mat(m):
     return _f(np.asarray(m).reshape(4, 4))  # COLLADA matrices are row-major
 
 
-def write_dae(path, name, mesh, prims, pose, bind_mats, anims, fps):
+def write_dae(path, name, mesh, prims, pose, bind_mats, anims):
     nb = len(mesh.bones)
     jid = [f"{name}_bone_{b:02d}" for b in range(nb)]
     jsid = [f"bone_{b:02d}" for b in range(nb)]
@@ -119,17 +119,16 @@ def write_dae(path, name, mesh, prims, pose, bind_mats, anims, fps):
 
     # ---- animations (concatenated timeline)
     if anims:
-        locals_ = []   # per joint: list of 4x4 per global frame
+        locals_ = []   # per joint: list of 4x4 per global key
         times, clips = [], []
-        frame0 = 0
+        start = 0.0
         for a in anims:
-            t, q = exporters.animation_local(mesh, a["anim"])
-            F = a["anim"].frames
-            clips.append((a["name"], frame0 / fps, (frame0 + max(F - 1, 0)) / fps))
-            for f in range(F):
-                times.append((frame0 + f) / fps)
-                locals_.append([joint_local(b, exporters.trs(t[f, b], q[f, b])) for b in range(nb)])
-            frame0 += F
+            ktimes, t, q = exporters.clip_keys(mesh, a["anim"], a["fps"])
+            clips.append((a["name"], start, start + ktimes[-1]))
+            for k in range(len(ktimes)):
+                times.append(start + ktimes[k])
+                locals_.append([joint_local(b, exporters.trs(t[k, b], q[k, b])) for b in range(nb)])
+            start += ktimes[-1] + 1.0 / a["fps"]   # one-tick gap between clips
         times = np.array(times)
         X.append("<library_animations>")
         animated = []

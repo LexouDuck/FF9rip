@@ -125,7 +125,8 @@ def render(path, out, anim=None, frame=0, size=320, views=(0, 90, 180), cull=Tru
     ai = None
     if anim is not None and gl.get("animations"):
         ai = anim if isinstance(anim, int) else next(i for i, a in enumerate(gl["animations"]) if a["name"] == anim)
-    over = sample_anim(gl, b, ai, frame / gl["asset"].get("extras", {}).get("fps", 15))
+    fps = gl["animations"][ai].get("extras", {}).get("fps", 15) if ai is not None else 15
+    over = sample_anim(gl, b, ai, frame / fps)
     W = world_mats(gl, over)
     skin = gl["skins"][0]
     ibm = acc(gl, b, skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)

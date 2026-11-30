@@ -25,8 +25,8 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from ff9img import (DIRECTORY_FPS, DIRECTORY_NAMES, FF9Img, FormatError,  # noqa: E402
-                    anim_bone_count, crop_textures, enumerate_models, mesh_hash,
+from ff9img import (DIRECTORY_NAMES, FF9Img, FormatError,  # noqa: E402
+                    anim_bone_count, animation_fps, crop_textures, enumerate_models, mesh_hash,
                     read_animation, read_model, texture_hash)
 import exporters  # noqa: E402
 import collada  # noqa: E402
@@ -274,7 +274,8 @@ def gather_animations(grp, model_names, anim_names, skeleton_by_geo):
                 a = read_animation(v[0], v[1], aid, nb)
             except READ_ERRORS:
                 continue
-            out.append(dict(anim=a, name=anim_names.get(aid) or f"anim_{aid:05d}"))
+            name = anim_names.get(aid) or f"anim_{aid:05d}"
+            out.append(dict(anim=a, name=name, fps=animation_fps(anim_names.get(aid), grp.directory)))
         if out:
             return out, tier
     return [], 0
@@ -301,17 +302,19 @@ def export_variant(grp, var, vno, anims, tier, outdir, model_names, args):
     prims = exporters.build_geometry(mesh, textures, mats)
     if not prims:
         raise FormatError("no polygons")
-    fps = args.fps or DIRECTORY_FPS.get(d, 15)
+    if args.fps:
+        anims = [dict(a, fps=args.fps) for a in anims]
+    fps = ",".join(str(f) for f in sorted({a["fps"] for a in anims})) or "-"
     extras = dict(model_id=mid, geo_code=geo, name=pretty, directory=d,
-                  bind_pose=bind["name"] if bind else "rest", fps=fps)
+                  bind_pose=bind["name"] if bind else "rest")
     exporters.write_glb(os.path.join(folder, base + ".glb"), base, mesh, prims, textures,
-                        pose, mats, anims, fps, extras)
+                        pose, mats, anims, extras)
     if not args.no_obj or not args.no_dae:
         exporters.write_textures(folder, base, prims, textures)
     if not args.no_obj:
         exporters.write_obj(folder, base, prims, textures)
     if not args.no_dae:
-        collada.write_dae(os.path.join(folder, base + ".dae"), base, mesh, prims, pose, mats, anims, fps)
+        collada.write_dae(os.path.join(folder, base + ".dae"), base, mesh, prims, pose, mats, anims)
     return dict(folder=os.path.relpath(folder, outdir).replace(os.sep, "/"), model_id=mid,
                 geo_code=geo or "", name=pretty or "", directory=d,
                 category=DIRECTORY_NAMES.get(d, ""), variant=vno + 1, bones=len(mesh.bones),
@@ -330,7 +333,9 @@ def main():
                     help="FF9.IMG directories to rip: 3 world, 4 field, 7 enemies, 8 weapons, 10 party "
                          "(default: all)")
     ap.add_argument("--only", default="", help="comma-separated model IDs to rip (default: all)")
-    ap.add_argument("--fps", type=float, default=0, help="override animation frame rate")
+    ap.add_argument("--fps", type=float, default=0,
+                    help="override every clip's frame rate (default: from the clip's name - "
+                         "battle 15, field 30, world map 20, as in the game)")
     ap.add_argument("--no-obj", action="store_true", help="skip OBJ/MTL output")
     ap.add_argument("--no-dae", action="store_true", help="skip COLLADA output")
     ap.add_argument("--no-anim", action="store_true", help="skip animations")

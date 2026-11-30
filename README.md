@@ -54,7 +54,7 @@ Options:
 | `--no-dae`, `--no-obj` | skip those formats (DAE is ~75% of the output size) |
 | `--no-anim` | skip animations |
 | `--rest-pose` | use the raw rest pose instead of the idle pose (see below) |
-| `--fps N` | override the animation frame rate (defaults: battle 15, field 30, world 20, as in the game) |
+| `--fps N` | override every clip's frame rate (default: per clip, see "Animation timing") |
 
 Disc 1 takes about a minute and produces 446 models (~490 MB, mostly DAE).
 
@@ -83,6 +83,17 @@ assembled when an animation supplies rotations. With every rotation at zero, all
 the same way and the body parts are piled into a line. So the bind pose is taken from the first
 frame of the model's idle animation (`IDLE`, or clip `_000` for battle models). The manifest
 column `bind_pose` says which. `--rest-pose` gives you the raw version if you want it.
+
+## Animation timing
+
+The game advances one animation frame per logic tick, and the PS1 logic runs at 15 ticks/s in
+battle, 30 on the field and 20 on the world map. Each clip gets the rate of the engine that
+plays it, read from its name (`ANH_..._B0_...` battle, `_F0_` field, `_W0_` world map). So the
+field versions of party members, which are stored alongside the battle models, still play at
+30 fps. Every frame lasts one tick, so a clip of N frames lasts N/fps seconds (the last frame
+is held for one tick) and loops cycle at in-game speed. Each GLB animation records its `fps`
+and `frames` in its `extras`. Field scripts can change some actors' speeds; that's per-scene
+behaviour and isn't part of the model data.
 
 ## How animations are matched to models
 

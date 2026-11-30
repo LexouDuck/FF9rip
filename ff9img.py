@@ -33,8 +33,20 @@ DIRECTORY_NAMES = {
     8: "weapon",     # battle weapons
     10: "party",     # battle party models
 }
-# frame rates used by the game engine (Memoria defaults: battle 15, field 30, world 20)
+# Animation frame rates. The engine advances one animation frame per logic tick, and the
+# PS1 logic rates are battle 15, field 30, world map 20 ticks/s (Memoria's BattleTPS /
+# FieldTPS / WorldTPS defaults). An animation's own name says which engine plays it
+# (ANH_<class>_B0_... battle, _F0_ field, _W0_ world map); that wins over the archive
+# directory, since e.g. field models of party members are stored with the battle models.
+KIND_FPS = {"B": 15, "F": 30, "W": 20}
 DIRECTORY_FPS = {3: 20, 4: 30, 7: 15, 8: 15, 10: 15}
+
+
+def animation_fps(anim_name, directory):
+    parts = (anim_name or "").split("_")
+    if len(parts) > 2 and parts[0] == "ANH" and parts[2][:1] in KIND_FPS:
+        return KIND_FPS[parts[2][0]]
+    return DIRECTORY_FPS.get(directory, 15)
 
 
 class FormatError(Exception):

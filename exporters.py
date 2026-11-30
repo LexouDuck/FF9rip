@@ -73,6 +73,17 @@ class Pose:
         return out
 
 
+def clip_keys(mesh, anim, fps):
+    """Key times and local transforms for a clip. The game shows every frame for one
+    tick, so a clip lasts frames/fps: the last frame is held for one tick, which makes
+    looping playback (idles, walks) cycle at the game's speed and one-shots end on time."""
+    t, q = animation_local(mesh, anim)
+    t = np.concatenate([t, t[-1:]])
+    q = np.concatenate([q, q[-1:]])
+    times = np.arange(anim.frames + 1, dtype=np.float64) / fps
+    return times, t, q
+
+
 def animation_local(mesh, anim):
     """(F,B,3) translations and (F,B,4) rotations (w,x,y,z), native frame."""
     F, B = anim.frames, len(mesh.bones)
@@ -195,7 +206,7 @@ class _Buf:
         return len(self.accessors) - 1
 
 
-def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, fps, extras=None):
+def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=None):
     buf = _Buf()
     nb = len(mesh.bones)
     nodes = [dict(name=name, rotation=list(Q_YUP[[1, 2, 3, 0]]), children=[])]
@@ -253,13 +264,8 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, fp
 
     gl_anims = []
     for a in anims:
-        t, q = animation_local(mesh, a["anim"])
-        times = (np.arange(a["anim"].frames, dtype=np.float32) / fps)
-        if len(times) == 1:
-            times = np.array([0.0, 1.0 / fps], np.float32)
-            t = np.repeat(t, 2, axis=0)
-            q = np.repeat(q, 2, axis=0)
-        tin = buf.accessor(times, 5126, "SCALAR", None, True)
+        times, t, q = clip_keys(mesh, a["anim"], a["fps"])
+        tin = buf.accessor(times.astype(np.float32), 5126, "SCALAR", None, True)
         samplers, channels = [], []
         out = buf.accessor(t[:, 0].astype(np.float32), 5126, "VEC3")
         samplers.append(dict(input=tin, output=out, interpolation="LINEAR"))
@@ -268,7 +274,8 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, fp
             out = buf.accessor(q[:, b][:, [1, 2, 3, 0]].astype(np.float32), 5126, "VEC4")
             samplers.append(dict(input=tin, output=out, interpolation="LINEAR"))
             channels.append(dict(sampler=len(samplers) - 1, target=dict(node=joint_nodes[b], path="rotation")))
-        gl_anims.append(dict(name=a["name"], samplers=samplers, channels=channels))
+        gl_anims.append(dict(name=a["name"], samplers=samplers, channels=channels,
+                             extras=dict(fps=a["fps"], frames=a["anim"].frames)))
 
     gltf = dict(
         asset=dict(version="2.0", generator="ff9rip"),
