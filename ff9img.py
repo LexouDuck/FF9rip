@@ -412,7 +412,10 @@ def anim_bone_count(img, addr, size=None):
     return n
 
 
-def _channel(img, start, table, bone, frames, shift, lowmask):
+def _channel(img, start, table, bone, frames, low):
+    """One bone's yaw/pitch/roll channels from the high table (8 bits per frame, the
+    angle's top bits) or the low table (4 bits per frame, two frames packed per byte:
+    even frame in the low nibble, odd frame in the high nibble)."""
     o = start + table + 8 * bone
     s = [img.u16(o), img.u16(o + 2), img.u16(o + 4)]
     mask = img.u16(o + 6)
@@ -421,10 +424,15 @@ def _channel(img, start, table, bone, frames, shift, lowmask):
     out = []
     for k in range(3):
         if (mask >> k) & 1:
-            val = np.full(frames, s[k] & 0xFF, dtype=np.int32)
+            val = np.full(frames, s[k] & (0x0F if low else 0xFF), dtype=np.int32)
+        elif low:
+            packed = np.frombuffer(img.buf, dtype=np.uint8, count=(frames + 1) // 2,
+                                   offset=start + s[k]).astype(np.int32)
+            f = np.arange(frames)
+            val = (packed[f >> 1] >> ((f & 1) * 4)) & 0x0F
         else:
             val = np.frombuffer(img.buf, dtype=np.uint8, count=frames, offset=start + s[k]).astype(np.int32)
-        out.append((val << 4) if shift else (val & lowmask))
+        out.append(val if low else val << 4)
     return out
 
 
@@ -451,9 +459,10 @@ def read_animation(img, addr, anim_id, bone_count):
 
     quats = np.empty((frames, bone_count, 4))
     for b in range(bone_count):
-        yaw, pitch, roll = _channel(img, addr, hi, b, frames, True, 0)
+        # 12-bit angles (4096 = full turn): high byte << 4 | low nibble
+        yaw, pitch, roll = _channel(img, addr, hi, b, frames, low=False)
         if lo:
-            ly, lp, lr = _channel(img, addr, lo, b, frames, False, 0x0F)
+            ly, lp, lr = _channel(img, addr, lo, b, frames, low=True)
             yaw, pitch, roll = yaw + ly, pitch + lp, roll + lr
         k = 2 * math.pi / 4096.0
         qx = axis_quats((1, 0, 0), yaw * k)
