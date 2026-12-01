@@ -13,6 +13,9 @@ folders: one folder per model, each containing
 and a `manifest.tsv` listing every model (ID, internal code, name, triangle/texture/animation
 counts, how the animations were matched, which discs it appeared on).
 
+It also rips the 3D **battle backgrounds** (static scenery, one folder per scene, listed in
+`battle_scenes.tsv`); see "Battle backgrounds" below.
+
 No GUI and no Blender needed: plain Python 3.9+ with `numpy` and `Pillow`.
 
 ## Install
@@ -49,7 +52,7 @@ Options:
 
 | option | effect |
 |---|---|
-| `--dirs 3,4,7,8,10` | FF9.IMG directories to rip: 3 world map, 4 field, 7 enemies, 8 weapons, 10 party (default: all) |
+| `--dirs 3,4,6,7,8,10` | FF9.IMG directories to rip: 3 world-map models, 4 field, 6 battle backgrounds, 7 enemies, 8 weapons, 10 party (default: all) |
 | `--only ID,ID,...` | only these model IDs (see `model_names.tsv`) |
 | `--no-dae`, `--no-obj` | skip those formats (DAE is ~75% of the output size) |
 | `--no-anim` | skip animations |
@@ -68,6 +71,8 @@ ff9_models/
   weapon/0037_Weapon_Hammer/...
   field/0010_Grandma/...
   world/0310_World_Zidane/...
+  battle_scenes.tsv
+  battle_scene/007_Alexandria_Castle_Queen_s_Chamber/....{glb,dae,obj,mtl} + _tex00.png ...
 ```
 
 Folder names are `<model ID>_<name>`. If the same model ID turns up with genuinely different
@@ -132,6 +137,25 @@ Animation names (from Memoria) encode their owner: `ANH_MON_B3_001_*` belongs to
 
 Weapons have no animations in the game data.
 
+## Battle backgrounds
+
+The 151 battle backgrounds on disc 1 (all of the game's, including late-game ones) are static
+meshes: each scene is split into several objects (sky dome, ground, walls, props), which stay
+separate nodes/objects in every format. Same units as the characters (1/256 m), so models can be
+dropped straight in. Names and codes (`B065`...) come from Hades Workshop's scene list.
+
+- **Baked shading as vertex colours.** Each face carries a colour that tints its texture (that's
+  how the scenery gets its shadows). It's exported as vertex colours, multiplied with the texture
+  by the unlit GLB material. Blender's GLB importer wires this up automatically; its DAE and OBJ
+  importers import the colours as a colour attribute but don't connect them to the material.
+- **Semi-transparent faces** (water, glows) get separate blended materials. GLB only has alpha
+  blending, so the PS1's additive/subtractive modes are approximated; the material name keeps
+  the original mode (`tex03_add`, `tex05_half`...).
+- Textures are cut from a virtual PS1 VRAM the way the GPU reads them (texture page + palette),
+  and cropped to the area the faces use.
+- Not exported: animated scenery parts and texture animations (scrolling water, flickering
+  lights). These live in two other entry types (`0x19`, `0x1a`) that haven't been decoded yet.
+
 ## Known limitations
 
 - Texture animation (blinking, mouth flaps on some models) isn't exported. Textures are the
@@ -139,8 +163,7 @@ Weapons have no animations in the game data.
 - Semi-transparency blend modes aren't carried over. Black texels without the PSX
   transparency bit become alpha-cutout.
 - "Untextured" polygon types (gouraud/flat) get a grey material. None occur on disc 1.
-- Battle scenes (directory 6) and spell effects (13) aren't models in this sense and aren't
-  ripped.
+- Spell effects (directory 13) aren't ripped.
 - **Blender 5.0+ has no COLLADA importer**: use the GLB there, Blender ≤ 4.5, or a DAE add-on.
 
 ## Files
@@ -151,10 +174,14 @@ Weapons have no animations in the game data.
 | `ff9img.py` | FF9.IMG archive, model, TIM texture and animation parser |
 | `exporters.py` | GLB + OBJ/MTL/PNG writers |
 | `collada.py` | DAE writer |
+| `battlescene.py` | battle background parser |
+| `vram.py` | virtual PS1 VRAM: texture pages + palettes, as the GPU reads them |
+| `static_export.py` | GLB/OBJ/DAE writers for static scenery (vertex colours, blend modes) |
 | `discimage.py` | ISO9660 reader to pull FF9.IMG out of `.bin/.cue/.iso` |
 | `ecm.py` | `.bin.ecm` decoder (rebuilds sector EDC/ECC; usable on its own, see below) |
 | `model_names.tsv` | 710 model IDs → internal code + readable name |
 | `animation_names.tsv` | 14,111 animation IDs → internal names |
+| `battle_scene_names.tsv` | 178 battle scene IDs → code + readable name |
 | `tools/render_glb.py` | optional: software-render a GLB (any clip/frame) to a PNG preview |
 
 ## Decoding an .ecm on its own
@@ -180,5 +207,6 @@ truncated files. A full-size disc image round-trips byte-exact.
 - Format research: the Qhimm.com community; arcanis' trivia.ff9 wiki;
   Chev's [FF9_Blender_Importer](https://github.com/Chevluh/FF9_Blender_Importer), whose
   coordinate conventions this tool reproduces.
+- Battle background format and scene names: Hades Workshop.
 - Model names: [Hades Workshop](https://github.com/Tirlititi/hades-workshop) by Tirlititi (GPLv3).
 - Animation names and frame rates: [Memoria](https://github.com/Albeoris/Memoria) by Albeoris.

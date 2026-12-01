@@ -1,0 +1,179 @@
+id	code	name
+0	B065	Alexandria Castle, Hidden passage's lower level
+1	B035	Alexandria Castle, Entrance Hall
+2	B063	Alexandria Castle, Courtyard
+3	B034	Alexandria Castle, Hallway
+4	B008	Alexandria Castle, Hidden passage's stairs
+5	B009	Alexandria Castle, Extraction altar
+6	B064	Alexandria Castle, Dungeon
+7	B066	Alexandria Castle, Queen's Chamber
+8	B010	Dali, Landing ground
+9	B012	Prima Vista, Cargo room in ruins
+10	B039	Burmecia, Outside, Holy gate
+11	B041	Burmecia, Outside, Beatrix battle
+12	B040	Burmecia, Inside, Uptown area
+13	B037	Burmecia, Outside, Uptown area
+14	B036	Burmecia, Outside, Street
+15	B038	Burmecia, Inside, House
+16	B048	Terra, Bran Bal's stairways
+17	B047	Dead Forest
+18	B022	Cargo Ship, Deck
+19	B074	Mountain Path, Opened ground
+20	B075	Mountain Path, Bridge
+21	B073	Mountain Path, Closed ground
+22	B057	Cleyra, Observation post
+23	B055	Cleyra, Entrance
+24	B058	Cleyra, Front of the Cathedral
+25	B056	Cleyra, Antlion battle
+26	B013	Evil Forest, Light clearing
+27	B015	Evil Forest, Plant Brain battle
+28	B016	Evil Forest, Dark clearing
+29	B014	Evil Forest, Dark way
+30	B027	Oeilvert, Outside
+31	B067	Fossil Roo, Upper level
+32	B068	Fossil Roo, Booby-Trapped road
+33	B070	Fossil Roo, Stone platform
+34	B069	Fossil Roo, Road accross water
+35	B072	Fossil Roo, Path of dirt with few scaffolding
+36	B071	Fossil Roo, Underground lake
+37	B062	Gargan Roo, Gargan path
+38	B061	Gargan Roo, Platform
+39	B060	Gargan Roo, Hall
+40	B054	Cleyra's Trunk, Outside, Ladder (Tempest)
+41	B053	Cleyra's Trunk, Inside, Trunk forest
+42	B049	Cleyra's Trunk, Inside, Sand-full room
+43	B059	Cleyra's Trunk, Outside, Ladder (Clear sky)
+44	B052	Cleyra's Trunk, Inside, Sandfall
+45	B051	Cleyra's Trunk, Inside, Platform with less sand
+46	B050	Cleyra's Trunk, Outside, Rise (Tempest)
+47	B090	Mount Gulug, Extraction circle
+48	B029	Gizamaluke's Grotto, Hall
+49	B030	Gizamaluke's Grotto, Gizamaluke
+50	B019	Ice Cavern, Waterfall
+51	B018	Ice Cavern, Icicle fields
+52	B017	Ice Cavern, First fields
+53	B020	Ice Cavern, Road to waterfall
+54	B079	Iifa Tree, Outside, Slippery root
+55	B078	Iifa Tree, Outside, Trunk
+56	B083	Iifa Tree, Inside, Soulcage
+57	B076	Iifa Tree, Outside, Root with Mist
+58	B082	Iifa Tree, Inside, Leaf elevator
+59	B080	Iifa Tree, Inside, Root
+60	B077	Iifa Tree, Inside, Stone elevator
+61	B081	Iifa Tree, Outside, Root
+62	B011	Qu Marsh
+63	B025	Lindblum, Industrial District
+64	B023	Lindblum, Business District
+65	B024	Lindblum, Theater District
+66	B021	Madain Sari, Eidolon wall
+67	B084	Pinnacle Rocks
+68	B026	Summit Station, Out of the Cable Car
+69	B097	Terra, Path
+70	B004	Prima Vista, Stage (Night)
+71	B001	Prima Vista, Cargo room
+72	B002	Prima Vista, Storage room
+73	B003	Prima Vista, Stage (Evening)
+74	B028	Treno, Battle arena
+75	B046	Dali, Underground, Path
+76	B045	Dali, Underground, Production area
+77	B130	World Map, Mist Continent, Grassland (Day)
+78	B144	World Map, Mist Continent, Mountain
+79	B127	World Map, Green forest + Mist
+80	B125	World Map, Mist Continent, Mountain + Mist
+81	B136	World Map, Green forest
+82	B137	World Map, Mist Continent, Beach
+83	B133	World Map, Mist Continent, Dirt
+84	B132	World Map, Mist Continent, Grassland (Evening)
+85	B131	World Map, Mist Continent, Grassland (Night)
+86	B122	World Map, Mist Continent, Grassland (Night) + Mist
+87	B123	World Map, Mist Continent, Grassland (Evening) + Mist
+88	B138	World Map, Sand desert
+89	B124	World Map, Mist Continent, Dirt + Mist
+90	B121	World Map, Mist Continent, Grassland (Day) + Mist
+91	B129	World Map, Sand desert + Mist
+92	B126	World Map, Marsh + Mist
+93	B128	World Map, Mist Continent, Beach + Mist
+94	B135	World Map, Marsh
+95	B161	World Map, Forgotten Continent, Mountain (Evening) + Mist
+96	B157	World Map, Forgotten Continent, Grassland (Evening) + Mist
+97	B154	World Map, Black forest
+98	B158	World Map, Forgotten Continent, Dirt (Day) + Mist
+99	B159	World Map, Forgotten Continent, Dirt (Evening) + Mist
+100	B160	World Map, Forgotten Continent, Mountain (Day) + Mist
+101	B151	World Map, Forgotten Continent, Mountain (Evening)
+102	B149	World Map, Forgotten Continent, Grassland (Evening)
+103	B142	World Map, Brown forest
+104	B150	World Map, Forgotten Continent, Dirt (Day)
+105	B134	World Map, Forgotten Continent, Dirt (Evening)
+106	B139	World Map, Forgotten Continent, Mountain (Day)
+107	B156	World Map, Forgotten Continent, Grassland (Day) + Mist
+108	B148	World Map, Forgotten Continent, Grassland (Day)
+109	B153	World Map, Outer Continent, Dirt + Mist
+110	B155	World Map, Outer Continent, Beach + Mist
+111	B152	World Map, Outer Continent, Grassland + Mist
+112	B147	World Map, Outer Continent, Beach
+113	B145	World Map, Outer Continent, Grassland
+114	B146	World Map, Outer Continent, Dirt
+115	B164	World Map, Lost Continent, Beach + Mist
+116	B143	World Map, Lost Continent, Beach
+117	B140	World Map, Lost Continent, Dirt
+118	B162	World Map, Lost Continent, Dirt + Mist
+119	B163	World Map, Lost Continent, Snow + Mist
+120	B141	World Map, Lost Continent, Snow
+122	B098	Terra, Bridge
+123	B033	Oeilvert, Star display
+124	B031	Oeilvert, Hall
+125	B032	Oeilvert, Grand Hall
+126	B005	Alexandria, Main Street (Night)
+127	B006	Alexandria, Square (Night)
+128	B101	Pandemonium, Hall (Metallic gates)
+129	B087	Mount Gulug, Rectangular room
+130	B088	Mount Gulug, Ruined room with stairways
+131	B089	Mount Gulug, Well's bottom
+132	B085	Mount Gulug, Interior
+133	B086	Mount Gulug, Room with a missing wall
+134	B096	Desert Palace, Top level
+135	B091	Desert Palace, Sanctum
+136	B092	Desert Palace, Dock
+137	B093	Desert Palace, Stairwell
+138	B094	Desert Palace, Fire chamber
+139	B095	Desert Palace, Library
+140	B043	Esto Gaza, Entrance
+141	B044	Esto Gaza, Gulug's Gate
+142	B108	Ipsen's Castle, Mirrors' room
+143	B106	Ipsen's Castle, Hall
+144	B107	Ipsen's Castle, Stairwell
+145	B100	Earth Shrine
+146	B105	Pandemonium, Top of Pandemonium
+147	B102	Pandemonium, Hall (Stone gates)
+148	B103	Pandemonium, Elevator
+149	B104	Pandemonium, Teleportation maze
+150	B099	Terra, Tree
+151	B042	Oeilvert, Ark battle
+152	B114	Memoria, Time Interval
+153	B120	Memoria, Ocean
+154	B111	Memoria, Outer Path
+155	B167	Memoria, Gate to Space
+156	B112	Memoria, Oblivion
+157	B110	Memoria, Stairs of Time
+158	B113	Memoria, Recollection (Rainy)
+159	B116	Memoria, Familiar Past
+160	B007	Memoria, Nova Dragon battle
+161	B170	Crystal World, Deathguise battle
+162	B171	Crystal World, Crystal
+163	B172	Crystal World, Necron battle
+164	B109	Memoria, Entrance & Recollection
+165	B173	Alexandria Castle, Library
+166	B115	Memoria, Ruins
+167	B117	Memoria, World Fusion
+168	B119	Memoria, Birth
+169	B118	Memoria, Portal
+170	B165	Memoria, Time Warp
+171	B166	Memoria, Gaia's Birth
+172	B168	Memoria, Hades & To the Origin
+173	B169	Crystal World, Blue battlefied
+174	B174	Memoria, Stairs
+175	B175	Crystal World, Red battlefield
+176	B176	Chocobo's Air Garden
+177	NOFUJII	??? (Empty battlefield)
+178	B177	Memoria, To the Origin

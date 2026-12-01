@@ -25,11 +25,16 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import ff9img  # noqa: E402
 from ff9img import (DIRECTORY_NAMES, FF9Img, FormatError,  # noqa: E402
                     anim_bone_count, animation_fps, crop_textures, enumerate_models, mesh_hash,
                     read_animation, read_model, texture_hash)
 import exporters  # noqa: E402
 import collada  # noqa: E402
+import battlescene  # noqa: E402
+import static_export  # noqa: E402
+
+MODEL_DIRS = (3, 4, 7, 8, 10)
 
 READ_ERRORS = (FormatError, struct.error, ValueError, IndexError)
 
@@ -357,13 +362,80 @@ def export_variant(grp, var, vno, anims, tier, outdir, model_names, args):
                 occurrences=len(var.occurrences), sources=",".join(sorted(grp.sources)))
 
 
+# --------------------------------------------------------------------------- battle scenes
+
+def load_scene_names():
+    p = os.path.join(HERE, "battle_scene_names.tsv")
+    return {int(r["id"]): (r["code"], r["name"]) for r in read_tsv(p)} if os.path.exists(p) else {}
+
+
+def export_static(model, folder, args):
+    os.makedirs(folder, exist_ok=True)
+    static_export.write_glb(os.path.join(folder, model.name + ".glb"), model)
+    if not args.no_obj or not args.no_dae:
+        static_export.write_textures(folder, model)
+    if not args.no_obj:
+        static_export.write_obj(folder, model)
+    if not args.no_dae:
+        static_export.write_dae(os.path.join(folder, model.name + ".dae"), model)
+
+
+def export_battle_scenes(images, out, args):
+    import hashlib
+    names = load_scene_names()
+    seen, rows, failures = {}, [], 0
+    found = []
+    for label, img in images:
+        for sid, blk in battlescene.enumerate_scenes(img):
+            h = hashlib.sha1()
+            for t in (battlescene.T_BATTLE_SCENE, ff9img.T_TIM):
+                for e in blk.walk_entries(t):
+                    hdr = img.read_file_header(e.addr)
+                    h.update(bytes(img.buf[e.addr:hdr.end]))
+            key = (sid, h.hexdigest())
+            if key in seen:
+                seen[key]["sources"].add(label)
+                continue
+            seen[key] = dict(sid=sid, img=img, blk=blk, sources={label})
+            found.append(key)
+    print(f"{len(found)} battle scenes to export", flush=True)
+    variants = {}
+    for i, key in enumerate(found, 1):
+        s = seen[key]
+        sid = s["sid"]
+        vno = variants.get(sid, 0)
+        variants[sid] = vno + 1
+        code, pretty = names.get(sid, (f"B{sid:03d}", None))
+        base = f"{sid:03d}_{safe(pretty)}" if pretty else f"{sid:03d}_battle_scene"
+        if vno:
+            base += f"_v{vno + 1}"
+        try:
+            _sid, model = battlescene.build_scene(s["img"], s["blk"], sid, base)
+            folder = os.path.join(out, "battle_scene", base)
+            export_static(model, folder, args)
+            tris = sum(len(p["tris"]) for _o, ps in model.objects for p in ps)
+            rows.append(dict(folder=f"battle_scene/{base}", scene_id=sid, code=code, name=pretty or "",
+                             objects=len(model.objects), triangles=tris,
+                             textures=len({m["slot"] for m in model.materials.values() if m["texture"] is not None}),
+                             semi_transparent_materials=sum(1 for m in model.materials.values() if m["blend"]),
+                             sources=",".join(sorted(s["sources"]))))
+            print(f"  [{i}/{len(found)}] battle_scene/{base}: {tris} tris, {len(model.objects)} objects", flush=True)
+        except Exception as e:
+            failures += 1
+            print(f"  [{i}/{len(found)}] battle scene {sid}: FAILED ({e})", flush=True)
+            if os.environ.get("FF9RIP_DEBUG"):
+                traceback.print_exc()
+    write_tsv(os.path.join(out, "battle_scenes.tsv"), rows)
+    return len(rows), failures
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso/.bin.ecm)")
     ap.add_argument("-o", "--out", default="ff9_models", help="output folder (default: ff9_models)")
-    ap.add_argument("--dirs", default="3,4,7,8,10",
-                    help="FF9.IMG directories to rip: 3 world, 4 field, 7 enemies, 8 weapons, 10 party "
-                         "(default: all)")
+    ap.add_argument("--dirs", default="3,4,6,7,8,10",
+                    help="FF9.IMG directories to rip: 3 world-map models, 4 field, 6 battle backgrounds, "
+                         "7 enemies, 8 weapons, 10 party (default: all)")
     ap.add_argument("--only", default="", help="comma-separated model IDs to rip (default: all)")
     ap.add_argument("--fps", type=float, default=0,
                     help="override every clip's frame rate (default: from the clip's name - "
@@ -387,7 +459,7 @@ def main():
             img = FF9Img(open_image(path, tmp))
             images.append((f"disc{i + 1}" if len(args.inputs) > 1 else os.path.basename(path), img))
 
-        groups = collect(images, dirs, only)
+        groups = collect(images, [d for d in dirs if d in MODEL_DIRS], only)
         skeleton_by_geo = {model_names[g.model_id][0]: g.skeleton for g in groups if g.model_id in model_names}
         total = sum(len(g.variants) for g in groups)
         print(f"{len(groups)} models ({total} incl. texture variants) to export", flush=True)
@@ -406,10 +478,16 @@ def main():
                     print(f"  [{i}/{total}] dir {grp.directory} model {grp.model_id}: FAILED ({e})", flush=True)
                     if os.environ.get("FF9RIP_DEBUG"):
                         traceback.print_exc()
-        write_tsv(os.path.join(args.out, "manifest.tsv"), rows)
+        if groups:
+            write_tsv(os.path.join(args.out, "manifest.tsv"), rows)
+        summary = [f"{len(rows)} models"]
+        if 6 in dirs and not only:
+            n, f = export_battle_scenes(images, args.out, args)
+            failures += f
+            summary.append(f"{n} battle scenes")
         for _l, img in images:
             img.close()
-    print(f"done: {len(rows)} models exported, {failures} failed -> {args.out}")
+    print(f"done: {', '.join(summary)} exported, {failures} failed -> {args.out}")
 
 
 if __name__ == "__main__":

@@ -110,13 +110,13 @@ def raster(tris_xyz, tris_uv, tex_list, size, cull=True, light=None):
             col = c[..., :3].astype(np.float32)
         else:
             col = np.full(xs.shape + (3,), 160, np.float32)
-        col = col * N
+        col = col * N.reshape(-1)[None, None, :3] if np.ndim(N) else col * N
         sub[m] = z[m]
         img[miny:maxy, minx:maxx][m] = col[m]
     return np.clip(img, 0, 255).astype(np.uint8)
 
 
-def render(path, out, anim=None, frame=0, size=320, views=(0, 90, 180), cull=True):
+def render(path, out, anim=None, frame=0, size=320, views=(0, 90, 180), cull=True, elevation=0.0):
     gl, b = load_glb(path)
     texs = []
     for im in gl.get("images", []):
@@ -128,23 +128,34 @@ def render(path, out, anim=None, frame=0, size=320, views=(0, 90, 180), cull=Tru
     fps = gl["animations"][ai].get("extras", {}).get("fps", 15) if ai is not None else 15
     over = sample_anim(gl, b, ai, frame / fps)
     W = world_mats(gl, over)
-    skin = gl["skins"][0]
-    ibm = acc(gl, b, skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
-    jm = [W[j] @ ibm[k] for k, j in enumerate(skin["joints"])]
-    tris, uvs, tl = [], [], []
-    for prim in gl["meshes"][0]["primitives"]:
-        P = acc(gl, b, prim["attributes"]["POSITION"]).astype(np.float64)
-        J = acc(gl, b, prim["attributes"]["JOINTS_0"])[:, 0]
-        Pw = np.array([jm[j][:3, :3] @ p + jm[j][:3, 3] for p, j in zip(P, J)])
-        UV = acc(gl, b, prim["attributes"]["TEXCOORD_0"]) if "TEXCOORD_0" in prim["attributes"] else np.zeros((len(P), 2))
-        I = acc(gl, b, prim["indices"]).reshape(-1, 3)
-        mat = gl["materials"][prim["material"]]
-        ti = mat["pbrMetallicRoughness"].get("baseColorTexture", {}).get("index")
-        tex = texs[gl["textures"][ti]["source"]] if ti is not None else None
-        for t in I:
-            tris.append(Pw[t])
-            uvs.append(UV[t])
-            tl.append(tex)
+    tris, uvs, tl, cols = [], [], [], []
+    if gl.get("skins"):
+        skin = gl["skins"][0]
+        ibm = acc(gl, b, skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+        jm = [W[j] @ ibm[k] for k, j in enumerate(skin["joints"])]
+        work = [(gl["meshes"][0], None)]
+    else:
+        work = [(gl["meshes"][n["mesh"]], W[i]) for i, n in enumerate(gl["nodes"]) if "mesh" in n]
+    for mesh, nodemat in work:
+        for prim in mesh["primitives"]:
+            P = acc(gl, b, prim["attributes"]["POSITION"]).astype(np.float64)
+            if nodemat is None:
+                J = acc(gl, b, prim["attributes"]["JOINTS_0"])[:, 0]
+                Pw = np.array([jm[j][:3, :3] @ p + jm[j][:3, 3] for p, j in zip(P, J)])
+            else:
+                Pw = P @ nodemat[:3, :3].T + nodemat[:3, 3]
+            at = prim["attributes"]
+            C = acc(gl, b, at["COLOR_0"])[:, :3] if "COLOR_0" in at else np.ones((len(P), 3))
+            UV = acc(gl, b, at["TEXCOORD_0"]) if "TEXCOORD_0" in at else np.zeros((len(P), 2))
+            I = acc(gl, b, prim["indices"]).reshape(-1, 3)
+            mat = gl["materials"][prim["material"]]
+            ti = mat["pbrMetallicRoughness"].get("baseColorTexture", {}).get("index")
+            tex = texs[gl["textures"][ti]["source"]] if ti is not None else None
+            for t in I:
+                tris.append(Pw[t])
+                uvs.append(UV[t])
+                tl.append(tex)
+                cols.append(C[t].mean(axis=0))
     tris = np.array(tris)
     allp = tris.reshape(-1, 3)
     lo, hi = allp.min(0), allp.max(0)
@@ -154,7 +165,9 @@ def render(path, out, anim=None, frame=0, size=320, views=(0, 90, 180), cull=Tru
     for ang in views:
         a = math.radians(ang)
         R = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
-        T = (tris - ctr) @ R.T
+        e = math.radians(elevation)
+        E = np.array([[1, 0, 0], [0, math.cos(e), -math.sin(e)], [0, math.sin(e), math.cos(e)]])
+        T = (tris - ctr) @ R.T @ E.T
         nrm = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
         nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
         shade = 0.55 + 0.45 * np.abs(nrm @ np.array([0.3, 0.5, 0.8]) / np.linalg.norm([0.3, 0.5, 0.8]))
@@ -162,7 +175,7 @@ def render(path, out, anim=None, frame=0, size=320, views=(0, 90, 180), cull=Tru
         S[..., 0] = (T[..., 0] / ext + 0.5) * size
         S[..., 1] = (0.5 - T[..., 1] / ext) * size
         S[..., 2] = -T[..., 2]
-        panels.append(raster(S, uvs, tl, size, cull, shade))
+        panels.append(raster(S, uvs, tl, size, cull, shade[:, None] * np.array(cols)[:, None, :] if cols else shade))
     sheet = Image.fromarray(np.hstack(panels))
     d = ImageDraw.Draw(sheet)
     label = path.split("/")[-1] + (f"  anim={gl['animations'][ai]['name']} f{frame}" if ai is not None else "  bind pose")
