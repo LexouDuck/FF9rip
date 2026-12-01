@@ -105,6 +105,20 @@ is held for one tick) and loops cycle at in-game speed. Each GLB animation recor
 and `frames` in its `extras`. Field scripts can change some actors' speeds; that's per-scene
 behaviour and isn't part of the model data.
 
+## Animation names and order
+
+The PS1 data only has numeric animation IDs. The names come from the Steam port's asset names
+(via Memoria's database), which is how Square labelled them. Field and world-map clips have
+descriptive names (`ANH_SUB_F0_BTX_WALK`); battle clips are numbered (`ANH_MON_B3_125_000`).
+
+For party battle models the number is a fixed motion slot, so those clips get the slot's
+meaning appended, e.g. `ANH_MAIN_B0_001_103_ATTACK` or `ANH_MAIN_B0_001_501_WIN_LOOP` (slot table
+from Memoria's `BattlePlayerCharacter.PlayerMotionNum`). Party special moves (`6xx`, `11x`) and
+all enemy clips keep their plain numbers.
+
+Clips are ordered with the bind-pose (idle) clip first and the rest alphabetically. Importers
+such as Blender make the first clip the active action, so the model opens in its idle.
+
 ## How animations are matched to models
 
 Animation names (from Memoria) encode their owner: `ANH_MON_B3_001_*` belongs to

@@ -135,10 +135,40 @@ def anim_owner_loose(anim_name, geo_code):
     return bool(a and g and a[0] == g[0] and a[1] == g[1] and a[3] == g[3])
 
 
+# Party battle clips (ANH_MAIN_B0_<character>_<slot>) use fixed motion slots; the slot
+# numbers and meanings are Memoria's BattlePlayerCharacter.PlayerMotionNum table.
+PARTY_MOTIONS = {
+    "000": "IDLE_NORMAL", "022": "IDLE_DYING", "300": "DAMAGE1", "310": "DAMAGE2",
+    "033": "DISABLE", "020": "GET_UP_DYING", "032": "GET_UP_DISABLE", "002": "DOWN_DYING",
+    "023": "DOWN_DISABLE", "011": "IDLE_CMD", "001": "NORMAL_TO_CMD", "021": "DYING_TO_CMD",
+    "400": "IDLE_TO_DEF", "401": "DEFENCE", "402": "DEF_TO_IDLE", "410": "COVER",
+    "420": "AVOID", "430": "ESCAPE", "500": "WIN", "501": "WIN_LOOP", "100": "SET",
+    "101": "RUN", "102": "RUN_TO_ATTACK", "103": "ATTACK", "104": "BACK",
+    "105": "ATK_TO_NORMAL", "200": "IDLE_TO_CHANT", "201": "CHANT", "202": "MAGIC",
+    "040": "STEP_FORWARD", "050": "STEP_BACK", "210": "ITEM1", "010": "CMD_TO_NORMAL",
+    "220": "SPECIAL1",
+}
+
+
+def display_name(code):
+    """'ANH_MAIN_B0_001_103' -> 'ANH_MAIN_B0_001_103_ATTACK'; other names unchanged."""
+    m = re.fullmatch(r"ANH_MAIN_B0_\d{3}_(\d{3})", code or "")
+    if m and m.group(1) in PARTY_MOTIONS:
+        return f"{code}_{PARTY_MOTIONS[m.group(1)]}"
+    return code
+
+
+def order_clips(anims, bind):
+    """Bind-pose clip first (importers such as Blender activate the first clip, which
+    then matches the mesh's default pose), the rest alphabetically."""
+    rest = sorted((a for a in anims if a is not bind), key=lambda a: a["name"])
+    return ([bind] if bind is not None else []) + rest
+
+
 def choose_bind_anim(anims):
     """Prefer an idle/standing animation for the static pose."""
     def score(a):
-        n = (a["name"] or "").upper()
+        n = (a["code"] or "").upper()
         if "IDLE" in n:
             return 0
         if re.search(r"_000$", n):
@@ -274,8 +304,9 @@ def gather_animations(grp, model_names, anim_names, skeleton_by_geo):
                 a = read_animation(v[0], v[1], aid, nb)
             except READ_ERRORS:
                 continue
-            name = anim_names.get(aid) or f"anim_{aid:05d}"
-            out.append(dict(anim=a, name=name, fps=animation_fps(anim_names.get(aid), grp.directory)))
+            code = anim_names.get(aid) or f"anim_{aid:05d}"
+            out.append(dict(anim=a, code=code, name=display_name(code),
+                            fps=animation_fps(anim_names.get(aid), grp.directory)))
         if out:
             return out, tier
     return [], 0
@@ -294,6 +325,7 @@ def export_variant(grp, var, vno, anims, tier, outdir, model_names, args):
 
     mesh, textures = var.mesh, var.textures
     bind = None if args.rest_pose else choose_bind_anim(anims)
+    anims = order_clips(anims, bind if bind is not None else choose_bind_anim(anims))
     if bind is not None:
         pose = exporters.Pose(mesh, bind["anim"].root_loc[0], bind["anim"].quats[0])
     else:
