@@ -38,8 +38,10 @@ python ff9rip.py "FF9 (Disc 1).bin.ecm" "FF9 (Disc 2).bin.ecm" "FF9 (Disc 3).bin
 python ff9rip.py FF9.IMG -o ff9_models
 
 # only some categories / models
-python ff9rip.py FF9.IMG -o out --dirs 7,10          # enemies + party
-python ff9rip.py FF9.IMG -o out --only 152,285       # Goblin + Battle Zidane
+python ff9rip.py FF9.IMG -o out --dirs world-map            # just the world map
+python ff9rip.py FF9.IMG -o out --dirs battle-scenes        # just the battle backgrounds
+python ff9rip.py FF9.IMG -o out --dirs party,enemies        # just party + enemy models
+python ff9rip.py FF9.IMG -o out --only 152,285              # Goblin + Battle Zidane
 ```
 
 Inputs can be `.cue`, raw `.bin` (2352-byte sectors), `.iso`, `.bin.ecm`, or `FF9.IMG` itself.
@@ -53,8 +55,8 @@ Options:
 
 | option | effect |
 |---|---|
-| `--dirs 3,4,6,7,8,10,12` | FF9.IMG directories to rip: 3 world-map models, 4 field, 6 battle backgrounds, 7 enemies, 8 weapons, 10 party, 12 world-map terrain (default: all) |
-| `--only ID,ID,...` | only these model IDs (see `model_names.tsv`) |
+| `--dirs LIST` | what to rip, by name or FF9.IMG directory number: `world-models` (3), `field` (4), `battle-scenes` (6), `enemies` (7), `weapons` (8), `party` (10), `world-map` (12). Default: everything |
+| `--only ID,ID,...` | only these model IDs (see `model_names.tsv`); battle scenes and the world map are skipped when it's given |
 | `--no-dae`, `--no-obj` | skip those formats (DAE is ~75% of the output size) |
 | `--no-anim` | skip animations |
 | `--rest-pose` | use the raw rest pose instead of the idle pose (see below) |
@@ -172,8 +174,8 @@ same scale as everything else (1/256 m, so the world is about 1.5 × 1.3 km), ce
 origin, Y up.
 
 - **Objects per block**: each grid cell is an object (`Block_<x>_<y>`), with its water
-  (`..._water`) and effects (`..._effects`) as separate objects, so they can be hidden or
-  animated on their own.
+  (`..._water`) and landmarks (`..._landmarks`: towns, castles, caves, the Iifa Tree...) as
+  separate objects, so they can be hidden or animated on their own.
 - **Alternate blocks**: 25 cells have a second version that the game swaps in at some point in
   the story (landmarks appearing or disappearing). They're in a separate model,
   `..._alternate_blocks`, in the same coordinates, so each one sits exactly over the block it
@@ -182,9 +184,13 @@ origin, Y up.
   VRAM everywhere on the world map. This was confirmed against VRAM dumps taken in six
   different regions of the PAL version. Water, lava and waterfall textures, and some palette
   entries, are animated at runtime; the exported textures are their stored first frame.
-- **Effects**: a few spots (craters, whirlpools, heat haze) are drawn by blending parts of the
-  rendered screen back onto the scene. They can't be reproduced as a texture, so they get a
-  plain semi-transparent `effect_screen_additive` material.
+- **Landmark textures** come from 21 texture packs stored in the world map file, which the
+  game streams into VRAM for whichever landmark is nearby. Each block names its landmark set,
+  and the tool works out which pack belongs to which set from the data (see `worldmap.py`);
+  this was checked against the VRAM dumps. Five landmarks have a before/after pair of
+  textures for a story event (a lava field cooling, damage to Alexandria Castle and another
+  building, a cave opening, and one subtler change). The main model uses the "before" textures; the alternate blocks
+  use the "after" ones. Materials are named `landmarkNN_<palette>`.
 - Directory 12's second file (1031) holds exactly the same blocks indexed differently and isn't
   exported separately. Two extra blocks at the start of the file, which the grid doesn't
   reference, are also skipped.

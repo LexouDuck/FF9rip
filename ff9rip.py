@@ -5,7 +5,8 @@ ff9rip - batch-rip 3D models from the PlayStation version of Final Fantasy IX.
 Usage:
     python ff9rip.py DISC1.cue DISC2.cue DISC3.cue DISC4.cue -o out/
     python ff9rip.py "Disc 1.bin.ecm" "Disc 2.bin.ecm" ... -o out/
-    python ff9rip.py FF9.IMG -o out/ --dirs 7,10 --only 152,285
+    python ff9rip.py FF9.IMG -o out/ --dirs world-map            (just the world map)
+    python ff9rip.py FF9.IMG -o out/ --dirs party,enemies --only 152,285
 
 Each model gets its own folder containing:
     <name>.glb            skinned mesh, embedded textures, one animation per clip
@@ -36,6 +37,29 @@ import worldmap  # noqa: E402
 import static_export  # noqa: E402
 
 MODEL_DIRS = (3, 4, 7, 8, 10)
+# names accepted by --dirs, besides the directory numbers
+DIR_ALIASES = {
+    "world-models": 3, "field": 4, "battle-scenes": 6, "enemies": 7, "weapons": 8,
+    "party": 10, "world-map": 12,
+}
+DIR_ALIASES.update({"world": 3, "scenes": 6, "battle-backgrounds": 6, "enemy": 7, "weapon": 8,
+                    "worldmap": 12, "world_map": 12, "battle_scenes": 6})
+
+
+def parse_dirs(spec):
+    out = []
+    for part in spec.split(","):
+        part = part.strip().lower()
+        if not part:
+            continue
+        if part.isdigit():
+            out.append(int(part))
+        elif part in DIR_ALIASES:
+            out.append(DIR_ALIASES[part])
+        else:
+            raise SystemExit(f"--dirs: unknown category '{part}' (use numbers or: "
+                             + ", ".join(k for k in DIR_ALIASES if "_" not in k) + ")")
+    return out
 
 READ_ERRORS = (FormatError, struct.error, ValueError, IndexError)
 
@@ -469,17 +493,15 @@ def export_world_map(images, out, args):
             continue
         if not files or lib is None:
             continue
-        fid, addr = files[0]          # the other file holds the same blocks, re-indexed
-        h = hashlib.sha1()
-        for _cx, _cy, blk in list(worldmap.read_cells(img, addr, 0)) + list(worldmap.read_cells(img, addr, 1)):
-            h.update(bytes(img.buf[blk:blk + img.u32(blk + 4)]))
+        fid, addr, fsize = files[0]   # the other file holds the same blocks, re-indexed
+        h = hashlib.sha1(bytes(img.buf[addr:addr + fsize]))   # terrain + landmark packs
         n = img.u32(lib)
         h.update(bytes(img.buf[lib:lib + img.u32(lib + 4 + 4 * (n - 1)) + 0x2000]))
         key = h.hexdigest()
         if key in seen:
             seen[key]["sources"].add(label)
             continue
-        seen[key] = dict(img=img, fid=fid, addr=addr, sources={label})
+        seen[key] = dict(img=img, fid=fid, addr=addr, size=fsize, sources={label})
         found.append(key)
     rows, failures = [], 0
     for vno, key in enumerate(found):
@@ -488,10 +510,11 @@ def export_world_map(images, out, args):
         folder = os.path.join(out, "world_map", folder_name)
         try:
             vram = worldmap.world_vram(s["img"])
+            landmarks = worldmap.assign_landmark_packs(s["img"], s["addr"], s["size"])
             for layer, suffix in ((0, ""), (1, "_alternate_blocks")):
                 base = f"{s['fid']}_World_Map" + suffix + (f"_v{vno + 1}" if vno else "")
                 print(f"  world_map/{folder_name}/{base}: building ...", flush=True)
-                model = worldmap.build_world(s["img"], s["addr"], vram, layer, base)
+                model = worldmap.build_world(s["img"], s["addr"], vram, layer, base, landmarks)
                 export_static(model, folder, args)
                 tris = sum(len(p["tris"]) for _o, ps in model.objects for p in ps)
                 cells = sorted({o.split("_")[1] + "_" + o.split("_")[2] for o, _p in model.objects})
@@ -514,9 +537,12 @@ def main():
     ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso/.bin.ecm)")
     ap.add_argument("-o", "--out", default="ff9_models", help="output folder (default: ff9_models)")
     ap.add_argument("--dirs", default="3,4,6,7,8,10,12",
-                    help="FF9.IMG directories to rip: 3 world-map models, 4 field, 6 battle backgrounds, "
-                         "7 enemies, 8 weapons, 10 party, 12 world-map terrain (default: all)")
-    ap.add_argument("--only", default="", help="comma-separated model IDs to rip (default: all)")
+                    help="what to rip, by name or FF9.IMG directory number: world-models (3), field (4), "
+                         "battle-scenes (6), enemies (7), weapons (8), party (10), world-map (12). "
+                         "Default: everything. E.g. --dirs world-map, or --dirs party,enemies")
+    ap.add_argument("--only", default="",
+                    help="comma-separated model IDs to rip (see model_names.tsv); when given, battle "
+                         "scenes and the world map are skipped (default: all)")
     ap.add_argument("--fps", type=float, default=0,
                     help="override every clip's frame rate (default: from the clip's name - "
                          "battle 15, field 30, world map 20, as in the game)")
@@ -527,7 +553,7 @@ def main():
                     help="use the raw rest pose instead of the first frame of an idle animation")
     args = ap.parse_args()
 
-    dirs = [int(x) for x in args.dirs.split(",") if x.strip()]
+    dirs = parse_dirs(args.dirs)
     only = {int(x) for x in args.only.split(",") if x.strip()}
     model_names, anim_names = load_names()
     os.makedirs(args.out, exist_ok=True)
