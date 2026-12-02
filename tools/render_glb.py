@@ -110,7 +110,7 @@ def raster(tris_xyz, tris_uv, tex_list, size, cull=True, light=None):
             col = c[..., :3].astype(np.float32)
         else:
             col = np.full(xs.shape + (3,), 160, np.float32)
-        col = col * N.reshape(-1)[None, None, :3] if np.ndim(N) else col * N
+        col = col * np.asarray(N, np.float32).reshape(-1)[None, None, :3]
         sub[m] = z[m]
         img[miny:maxy, minx:maxx][m] = col[m]
     return np.clip(img, 0, 255).astype(np.uint8)
@@ -175,7 +175,7 @@ def render(path, out, anim=None, frame=0, size=320, views=(0, 90, 180), cull=Tru
         S[..., 0] = (T[..., 0] / ext + 0.5) * size
         S[..., 1] = (0.5 - T[..., 1] / ext) * size
         S[..., 2] = -T[..., 2]
-        panels.append(raster(S, uvs, tl, size, cull, shade[:, None] * np.array(cols)[:, None, :] if cols else shade))
+        panels.append(raster(S, uvs, tl, size, cull, shade[:, None] * np.array(cols)))
     sheet = Image.fromarray(np.hstack(panels))
     d = ImageDraw.Draw(sheet)
     label = path.split("/")[-1] + (f"  anim={gl['animations'][ai]['name']} f{frame}" if ai is not None else "  bind pose")

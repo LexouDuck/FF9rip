@@ -32,6 +32,7 @@ from ff9img import (DIRECTORY_NAMES, FF9Img, FormatError,  # noqa: E402
 import exporters  # noqa: E402
 import collada  # noqa: E402
 import battlescene  # noqa: E402
+import worldmap  # noqa: E402
 import static_export  # noqa: E402
 
 MODEL_DIRS = (3, 4, 7, 8, 10)
@@ -455,13 +456,66 @@ def export_battle_scenes(images, out, args):
     return len(rows), failures
 
 
+# --------------------------------------------------------------------------- world map
+
+def export_world_map(images, out, args):
+    import hashlib
+    found, seen = [], {}
+    for label, img in images:
+        try:
+            files = worldmap.terrain_files(img)
+            lib = worldmap.find_texture_library(img)
+        except (FormatError, struct.error, IndexError):
+            continue
+        if not files or lib is None:
+            continue
+        fid, addr = files[0]          # the other file holds the same blocks, re-indexed
+        h = hashlib.sha1()
+        for _cx, _cy, blk in list(worldmap.read_cells(img, addr, 0)) + list(worldmap.read_cells(img, addr, 1)):
+            h.update(bytes(img.buf[blk:blk + img.u32(blk + 4)]))
+        n = img.u32(lib)
+        h.update(bytes(img.buf[lib:lib + img.u32(lib + 4 + 4 * (n - 1)) + 0x2000]))
+        key = h.hexdigest()
+        if key in seen:
+            seen[key]["sources"].add(label)
+            continue
+        seen[key] = dict(img=img, fid=fid, addr=addr, sources={label})
+        found.append(key)
+    rows, failures = [], 0
+    for vno, key in enumerate(found):
+        s = seen[key]
+        folder_name = "World_Map" + (f"_v{vno + 1}" if vno else "")
+        folder = os.path.join(out, "world_map", folder_name)
+        try:
+            vram = worldmap.world_vram(s["img"])
+            for layer, suffix in ((0, ""), (1, "_alternate_blocks")):
+                base = f"{s['fid']}_World_Map" + suffix + (f"_v{vno + 1}" if vno else "")
+                print(f"  world_map/{folder_name}/{base}: building ...", flush=True)
+                model = worldmap.build_world(s["img"], s["addr"], vram, layer, base)
+                export_static(model, folder, args)
+                tris = sum(len(p["tris"]) for _o, ps in model.objects for p in ps)
+                cells = sorted({o.split("_")[1] + "_" + o.split("_")[2] for o, _p in model.objects})
+                rows.append(dict(folder=f"world_map/{folder_name}", file=base, layer=["main", "alternate"][layer],
+                                 cells=len(cells), objects=len(model.objects), triangles=tris,
+                                 textures=sum(1 for m in model.materials.values() if m["texture"] is not None),
+                                 sources=",".join(sorted(s["sources"]))))
+                print(f"  world_map/{folder_name}/{base}: {tris} tris, {len(cells)} cells", flush=True)
+        except Exception as e:
+            failures += 1
+            print(f"  world map: FAILED ({e})", flush=True)
+            if os.environ.get("FF9RIP_DEBUG"):
+                traceback.print_exc()
+    write_tsv(os.path.join(out, "world_map.tsv"), rows)
+    return len(found), failures
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso/.bin.ecm)")
     ap.add_argument("-o", "--out", default="ff9_models", help="output folder (default: ff9_models)")
-    ap.add_argument("--dirs", default="3,4,6,7,8,10",
+    ap.add_argument("--dirs", default="3,4,6,7,8,10,12",
                     help="FF9.IMG directories to rip: 3 world-map models, 4 field, 6 battle backgrounds, "
-                         "7 enemies, 8 weapons, 10 party (default: all)")
+                         "7 enemies, 8 weapons, 10 party, 12 world-map terrain (default: all)")
     ap.add_argument("--only", default="", help="comma-separated model IDs to rip (default: all)")
     ap.add_argument("--fps", type=float, default=0,
                     help="override every clip's frame rate (default: from the clip's name - "
@@ -515,6 +569,10 @@ def main():
             n, f = export_battle_scenes(images, args.out, args)
             failures += f
             summary.append(f"{n} battle scenes")
+        if 12 in dirs and not only:
+            n, f = export_world_map(images, args.out, args)
+            failures += f
+            summary.append(f"{n} world map{'s' if n != 1 else ''}")
         for _l, img in images:
             img.close()
     print(f"done: {', '.join(summary)} exported, {failures} failed -> {args.out}")

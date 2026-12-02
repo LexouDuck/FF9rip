@@ -14,7 +14,8 @@ and a `manifest.tsv` listing every model (ID, internal code, name, triangle/text
 counts, how the animations were matched, which discs it appeared on).
 
 It also rips the 3D **battle backgrounds** (static scenery, one folder per scene, listed in
-`battle_scenes.tsv`); see "Battle backgrounds" below.
+`battle_scenes.tsv`), and the 3D **world map** terrain with its textures; see
+"Battle backgrounds" and "World map" below.
 
 No GUI and no Blender needed: plain Python 3.9+ with `numpy` and `Pillow`.
 
@@ -52,7 +53,7 @@ Options:
 
 | option | effect |
 |---|---|
-| `--dirs 3,4,6,7,8,10` | FF9.IMG directories to rip: 3 world-map models, 4 field, 6 battle backgrounds, 7 enemies, 8 weapons, 10 party (default: all) |
+| `--dirs 3,4,6,7,8,10,12` | FF9.IMG directories to rip: 3 world-map models, 4 field, 6 battle backgrounds, 7 enemies, 8 weapons, 10 party, 12 world-map terrain (default: all) |
 | `--only ID,ID,...` | only these model IDs (see `model_names.tsv`) |
 | `--no-dae`, `--no-obj` | skip those formats (DAE is ~75% of the output size) |
 | `--no-anim` | skip animations |
@@ -73,6 +74,8 @@ ff9_models/
   world/World_Zidane/...
   battle_scenes.tsv
   battle_scene/Alexandria_Castle_Queen_s_Chamber/007_Alexandria_Castle_Queen_s_Chamber.{glb,dae,obj,mtl} + _tex00.png ...
+  world_map.tsv
+  world_map/World_Map/1021_World_Map.{glb,dae,obj,mtl} + 1021_World_Map_alternate_blocks.* + textures
 ```
 
 Folders are named after the model (`Enemy_Goblin`); the files inside keep the model's ID as
@@ -160,6 +163,32 @@ dropped straight in. Names and codes (`B065`...) come from Hades Workshop's scen
 - Not exported: animated scenery parts and texture animations (scrolling water, flickering
   lights). These live in two other entry types (`0x19`, `0x1a`) that haven't been decoded yet.
 
+## World map
+
+The world map terrain is its own format, which isn't documented elsewhere; it was
+reverse-engineered for this tool (format notes at the top of `worldmap.py`). The result is
+one model of the whole world: 274 terrain blocks on a 24×20 grid, 162,825 triangles, at the
+same scale as everything else (1/256 m, so the world is about 1.5 × 1.3 km), centred on the
+origin, Y up.
+
+- **Objects per block**: each grid cell is an object (`Block_<x>_<y>`), with its water
+  (`..._water`) and effects (`..._effects`) as separate objects, so they can be hidden or
+  animated on their own.
+- **Alternate blocks**: 25 cells have a second version that the game swaps in at some point in
+  the story (landmarks appearing or disappearing). They're in a separate model,
+  `..._alternate_blocks`, in the same coordinates, so each one sits exactly over the block it
+  replaces.
+- **Textures** come from a library of 154 textures (directory 1) that the game keeps loaded in
+  VRAM everywhere on the world map. This was confirmed against VRAM dumps taken in six
+  different regions of the PAL version. Water, lava and waterfall textures, and some palette
+  entries, are animated at runtime; the exported textures are their stored first frame.
+- **Effects**: a few spots (craters, whirlpools, heat haze) are drawn by blending parts of the
+  rendered screen back onto the scene. They can't be reproduced as a texture, so they get a
+  plain semi-transparent `effect_screen_additive` material.
+- Directory 12's second file (1031) holds exactly the same blocks indexed differently and isn't
+  exported separately. Two extra blocks at the start of the file, which the grid doesn't
+  reference, are also skipped.
+
 ## Known limitations
 
 - Texture animation (blinking, mouth flaps on some models) isn't exported. Textures are the
@@ -179,6 +208,7 @@ dropped straight in. Names and codes (`B065`...) come from Hades Workshop's scen
 | `exporters.py` | GLB + OBJ/MTL/PNG writers |
 | `collada.py` | DAE writer |
 | `battlescene.py` | battle background parser |
+| `worldmap.py` | world map terrain parser + texture library (format notes inside) |
 | `vram.py` | virtual PS1 VRAM: texture pages + palettes, as the GPU reads them |
 | `static_export.py` | GLB/OBJ/DAE writers for static scenery (vertex colours, blend modes) |
 | `discimage.py` | ISO9660 reader to pull FF9.IMG out of `.bin/.cue/.iso` |
@@ -203,7 +233,9 @@ DAEs parse with pycollada. GLB, DAE and OBJ were imported into Blender 4.2 and g
 geometry for the same clip/frame. Orientation was checked against Beatrix's eyepatch (right
 eye), so models are not mirrored. The ECM decoder was tested against a line-by-line port of
 the reference `ecm.c`: Mode 1 and Mode 2 Form 1/2 sectors, literals, corrupt checksums and
-truncated files. A full-size disc image round-trips byte-exact.
+truncated files. A full-size disc image round-trips byte-exact. Battle backgrounds (151) and
+the world map pass the glTF validator too, and the world map imports into Blender 4.2 with
+all 561 objects and its unlit textured materials.
 
 ## Credits
 
@@ -212,5 +244,7 @@ truncated files. A full-size disc image round-trips byte-exact.
   Chev's [FF9_Blender_Importer](https://github.com/Chevluh/FF9_Blender_Importer), whose
   coordinate conventions this tool reproduces.
 - Battle background format and scene names: Hades Workshop.
+- World map format: reverse-engineered for this tool, with VRAM dumps from DuckStation to
+  confirm how the textures are laid out at runtime.
 - Model names: [Hades Workshop](https://github.com/Tirlititi/hades-workshop) by Tirlititi (GPLv3).
 - Animation names and frame rates: [Memoria](https://github.com/Albeoris/Memoria) by Albeoris.

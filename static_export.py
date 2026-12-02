@@ -38,7 +38,7 @@ def write_textures(folder, model):
 
 def write_glb(path, model, extras=None):
     buf = _Buf()
-    keys = sorted(model.materials, key=lambda k: (k[0], k[1] or ""))
+    keys = sorted(model.materials, key=lambda k: model.materials[k]["name"])
     mat_index, materials, images, textures, img_of_slot = {}, [], [], [], {}
     for k in keys:
         m = model.materials[k]
@@ -70,8 +70,9 @@ def write_glb(path, model, extras=None):
         gprims = []
         for p in prims:
             attrs = dict(POSITION=buf.accessor(p["pos"], 5126, "VEC3", 34962, True),
-                         NORMAL=buf.accessor(p["nrm"], 5126, "VEC3", 34962),
-                         COLOR_0=buf.accessor(p["col"], 5126, "VEC4", 34962))
+                         NORMAL=buf.accessor(p["nrm"], 5126, "VEC3", 34962))
+            if not np.all(p["col"] == 1.0):   # omit all-white vertex colours
+                attrs["COLOR_0"] = buf.accessor(p["col"], 5126, "VEC4", 34962)
             if model.materials[p["material"]]["texture"] is not None:
                 attrs["TEXCOORD_0"] = buf.accessor(p["uv"], 5126, "VEC2", 34962)
             gprims.append(dict(attributes=attrs, material=mat_index[p["material"]],
@@ -124,7 +125,7 @@ def write_obj(folder, model):
                 L.append(f"f {a}/{a}/{a} {b}/{b}/{b} {c}/{c}/{c}")
             base += len(p["pos"])
     M = [f"# {name}"]
-    for k in sorted(model.materials, key=lambda k: (k[0], k[1] or "")):
+    for k in sorted(model.materials, key=lambda k: model.materials[k]["name"]):
         m = model.materials[k]
         M += ["", f"newmtl {m['name']}", "Ka 1.000 1.000 1.000",
               "Kd 1.000 1.000 1.000" if m["texture"] is not None else "Kd 0.500 0.500 0.500",
@@ -143,7 +144,7 @@ def _fl(a):
 
 def write_dae(path, model):
     name = model.name
-    keys = sorted(model.materials, key=lambda k: (k[0], k[1] or ""))
+    keys = sorted(model.materials, key=lambda k: model.materials[k]["name"])
     mid = {k: f"{name}_{model.materials[k]['name']}" for k in keys}
     X = ['<?xml version="1.0" encoding="utf-8"?>',
          '<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">',
@@ -154,7 +155,7 @@ def write_dae(path, model):
     for k in keys:
         m = model.materials[k]
         if m["texture"] is not None and m["slot"] not in imgs:
-            imgs[m["slot"]] = f"{name}_img{m['slot']:02d}"
+            imgs[m["slot"]] = f"{name}_img_{m['name'].split('_')[0]}"
             X.append(f'<image id="{imgs[m["slot"]]}"><init_from>{escape(_tex_file(model, m))}</init_from></image>')
     X.append("</library_images><library_effects>")
     for k in keys:
@@ -200,7 +201,7 @@ def write_dae(path, model):
                      f'<p>{" ".join(str(int(i) + base) for i in p["tris"].reshape(-1))}</p></triangles>')
             base += len(p["pos"])
         X.append("</mesh></geometry>")
-        used = sorted({p["material"] for p in prims}, key=lambda k: (k[0], k[1] or ""))
+        used = sorted({p["material"] for p in prims}, key=lambda k: model.materials[k]["name"])
         nodes.append(f'<node id="{gid}_node" name="{oname}" type="NODE"><instance_geometry url="#{gid}">'
                      "<bind_material><technique_common>"
                      + "".join(f'<instance_material symbol="{model.materials[k]["name"]}" target="#{mid[k]}">'
