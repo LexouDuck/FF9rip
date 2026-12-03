@@ -117,6 +117,34 @@ def folder_names(items):
     return out
 
 
+# Output category folders. Party models (directory 10) are split into the battle models
+# (PARTY_BATTLE) and the party members' field models stored next to them (PARTY_FIELD).
+OUTPUT_FOLDERS = {3: "WORLD", 4: "FIELD", 7: "ENEMY", 8: "WEAPON", 10: "PARTY_FIELD"}
+SCENES_FOLDER = "BG_BATTLE"
+WORLD_MAP_FOLDER = "WORLDMAP"
+
+
+def model_location(directory, name):
+    """(category folder, model folder name) for a model. The folder name drops the prefix
+    its category already says (Enemy_Goblin -> ENEMY/Goblin, Weapon_Hammer ->
+    WEAPON/Hammer, Battle_TranceVivi -> PARTY_BATTLE/Vivi_Trance); the files keep it."""
+    top = OUTPUT_FOLDERS.get(directory, f"dir{directory:02d}")
+    if not name:
+        return top, None
+    full = safe(name)
+    n = full
+    if directory == 7:
+        n = n.removeprefix("Enemy_")
+    elif directory == 8:
+        n = n.removeprefix("Weapon_")
+    elif directory == 10 and n.startswith("Battle_"):
+        top = "PARTY_BATTLE"
+        n = n.removeprefix("Battle_")
+        if n.startswith("Trance") and len(n) > len("Trance"):
+            n = n[len("Trance"):] + "_Trance"
+    return top, n or full
+
+
 def safe(s):
     s = re.sub(r"[^\w\-]+", "_", s).strip("_")
     return s or "unnamed"
@@ -365,14 +393,15 @@ def gather_animations(grp, model_names, anim_names, skeleton_by_geo):
 
 # --------------------------------------------------------------------------- export
 
-def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, folder_name):
+def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, location):
     d, mid = grp.directory, grp.model_id
+    top, folder_name = location
     geo, pretty = model_names.get(mid, (None, None))
     base = f"{mid:04d}_{safe(pretty)}" if pretty else f"{mid:04d}_{DIRECTORY_NAMES.get(d, 'dir' + str(d))}_model"
     if vno:
         base += f"_v{vno + 1}"
         folder_name += f"_v{vno + 1}"
-    folder = os.path.join(outdir, DIRECTORY_NAMES.get(d, f"dir{d:02d}"), folder_name)
+    folder = os.path.join(outdir, top, folder_name)
     os.makedirs(folder, exist_ok=True)
 
     mesh, textures = var.mesh, var.textures
@@ -462,15 +491,15 @@ def export_battle_scenes(images, out, args):
             fname += f"_v{vno + 1}"
         try:
             _sid, model = battlescene.build_scene(s["img"], s["blk"], sid, base)
-            folder = os.path.join(out, "battle_scene", fname)
+            folder = os.path.join(out, SCENES_FOLDER, fname)
             export_static(model, folder, args)
             tris = sum(len(p["tris"]) for _o, ps in model.objects for p in ps)
-            rows.append(dict(folder=f"battle_scene/{fname}", scene_id=sid, code=code, name=pretty or "",
+            rows.append(dict(folder=f"{SCENES_FOLDER}/{fname}", scene_id=sid, code=code, name=pretty or "",
                              objects=len(model.objects), triangles=tris,
                              textures=len({m["slot"] for m in model.materials.values() if m["texture"] is not None}),
                              semi_transparent_materials=sum(1 for m in model.materials.values() if m["blend"]),
                              sources=",".join(sorted(s["sources"]))))
-            print(f"  [{i}/{len(found)}] battle_scene/{base}: {tris} tris, {len(model.objects)} objects", flush=True)
+            print(f"  [{i}/{len(found)}] {SCENES_FOLDER}/{fname}/{base}: {tris} tris, {len(model.objects)} objects", flush=True)
         except Exception as e:
             failures += 1
             print(f"  [{i}/{len(found)}] battle scene {sid}: FAILED ({e})", flush=True)
@@ -507,22 +536,22 @@ def export_world_map(images, out, args):
     for vno, key in enumerate(found):
         s = seen[key]
         folder_name = "World_Map" + (f"_v{vno + 1}" if vno else "")
-        folder = os.path.join(out, "world_map", folder_name)
+        folder = os.path.join(out, WORLD_MAP_FOLDER, folder_name)
         try:
             vram = worldmap.world_vram(s["img"])
             landmarks = worldmap.assign_landmark_packs(s["img"], s["addr"], s["size"])
             for layer, suffix in ((0, ""), (1, "_alternate_blocks")):
                 base = f"{s['fid']}_World_Map" + suffix + (f"_v{vno + 1}" if vno else "")
-                print(f"  world_map/{folder_name}/{base}: building ...", flush=True)
+                print(f"  {WORLD_MAP_FOLDER}/{folder_name}/{base}: building ...", flush=True)
                 model = worldmap.build_world(s["img"], s["addr"], vram, layer, base, landmarks)
                 export_static(model, folder, args)
                 tris = sum(len(p["tris"]) for _o, ps in model.objects for p in ps)
                 cells = sorted({o.split("_")[1] + "_" + o.split("_")[2] for o, _p in model.objects})
-                rows.append(dict(folder=f"world_map/{folder_name}", file=base, layer=["main", "alternate"][layer],
+                rows.append(dict(folder=f"{WORLD_MAP_FOLDER}/{folder_name}", file=base, layer=["main", "alternate"][layer],
                                  cells=len(cells), objects=len(model.objects), triangles=tris,
                                  textures=sum(1 for m in model.materials.values() if m["texture"] is not None),
                                  sources=",".join(sorted(s["sources"]))))
-                print(f"  world_map/{folder_name}/{base}: {tris} tris, {len(cells)} cells", flush=True)
+                print(f"  {WORLD_MAP_FOLDER}/{folder_name}/{base}: {tris} tris, {len(cells)} cells", flush=True)
         except Exception as e:
             failures += 1
             print(f"  world map: FAILED ({e})", flush=True)
@@ -570,16 +599,20 @@ def main():
         total = sum(len(g.variants) for g in groups)
         print(f"{len(groups)} models ({total} incl. texture variants) to export", flush=True)
         rows, failures, i = [], 0, 0
-        fnames = folder_names([(DIRECTORY_NAMES.get(g.directory), g.model_id,
-                                model_names.get(g.model_id, (None, None))[1],
-                                f"{DIRECTORY_NAMES.get(g.directory, 'dir')}_model", 4) for g in groups])
+        tops, items = {}, []
+        for g in groups:
+            top, name = model_location(g.directory, model_names.get(g.model_id, (None, None))[1])
+            tops[g.directory, g.model_id] = top
+            items.append((top, g.model_id, name, f"{DIRECTORY_NAMES.get(g.directory, 'dir')}_model", 4))
+        fnames = folder_names(items)
         for grp in groups:
             anims, tier = ([], 0) if args.no_anim else gather_animations(grp, model_names, anim_names, skeleton_by_geo)
             for vno, var in enumerate(grp.variants.values()):
                 i += 1
                 try:
+                    top = tops[grp.directory, grp.model_id]
                     row = export_variant(grp, var, vno, anims, tier, args.out, model_names, args,
-                                         fnames[(DIRECTORY_NAMES.get(grp.directory), grp.model_id)])
+                                         (top, fnames[(top, grp.model_id)]))
                     rows.append(row)
                     print(f"  [{i}/{total}] {row['folder']}: {row['triangles']} tris, {row['textures']} tex, "
                           f"{row['animations']} anims ({row['anim_match']})", flush=True)
