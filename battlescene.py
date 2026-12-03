@@ -90,6 +90,7 @@ def build_scene(img, block, scene_id, name):
     for oi, faces in enumerate(objects):
         prims = {}
         nacc = {}
+        faces_seen = {}   # frozenset of vertex ids -> times seen
         for f in faces:
             tex = crops.get(f["slot"])
             key = (f["slot"] if tex else -1, BLEND_MODES[f["abr"]] if f["semi"] else None)
@@ -98,6 +99,18 @@ def build_scene(img, block, scene_id, name):
                     name=(f"tex{key[0]:02d}" if key[0] >= 0 else "untextured") + (f"_{key[1]}" if key[1] else ""),
                     texture=tex[0] if tex else None, blend=key[1], slot=key[0])
             pr = prims.setdefault(key, dict(keys={}, pos=[], uv=[], col=[], vid=[], tris=[]))
+            # PSX quads are zigzag ordered (0 1 / 2 3). Same front-face convention as the
+            # character models: sky domes and walls face inwards, floors face up.
+            tris = [(0, 2, 3), (0, 3, 1)] if len(f["v"]) == 4 else [(0, 2, 1)]
+            # a face repeating an earlier face's vertices (the back of a double-sided
+            # surface) gets its own vertex copies, as in exporters.build_geometry
+            side = 0
+            for t in tris:
+                fkey = frozenset(f["v"][i] for i in t)
+                side = max(side, faces_seen.get(fkey, 0))
+            for t in tris:
+                fkey = frozenset(f["v"][i] for i in t)
+                faces_seen[fkey] = faces_seen.get(fkey, 0) + 1
             corners = []
             for k, vi in enumerate(f["v"]):
                 if tex:
@@ -105,24 +118,21 @@ def build_scene(img, block, scene_id, name):
                     uv = ((f["uv"][k][0] - u0) / img_.shape[1], (f["uv"][k][1] - v0) / img_.shape[0])
                 else:
                     uv = (0.0, 0.0)
-                ck = (vi, uv, f["col"])
+                ck = (vi, uv, f["col"], side)
                 if ck not in pr["keys"]:
                     pr["keys"][ck] = len(pr["pos"])
                     pr["pos"].append(world[vi])
                     pr["uv"].append(uv)
                     pr["col"].append([min(c / 128.0, 1.0) for c in f["col"]] + [1.0])
-                    pr["vid"].append(vi)
+                    pr["vid"].append((vi, side))
                 corners.append(pr["keys"][ck])
-            # PSX quads are zigzag ordered (0 1 / 2 3). Same front-face convention as the
-            # character models: sky domes and walls face inwards, floors face up.
-            tris = [(0, 2, 3), (0, 3, 1)] if len(corners) == 4 else [(0, 2, 1)]
             for t in tris:
                 pr["tris"].append([corners[t[0]], corners[t[1]], corners[t[2]]])
                 a_, b_, c_ = (world[f["v"][t[i]]] for i in range(3))
                 n = np.cross(b_ - a_, c_ - a_)
                 for i in range(3):
-                    vi = f["v"][t[i]]
-                    nacc[vi] = nacc.get(vi, 0) + n
+                    nk = (f["v"][t[i]], side)
+                    nacc[nk] = nacc.get(nk, 0) + n
         out = []
         for key in sorted(prims, key=lambda k: (k[0], k[1] or "")):
             pr = prims[key]

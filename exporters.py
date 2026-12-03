@@ -105,6 +105,7 @@ def build_geometry(mesh, textures, bind_mats):
     """Flatten the model into per-material primitives with bind-pose positions."""
     prims = {}   # material key -> dict(verts=[], index map, tris=[])
     normal_acc = {}
+    faces_seen = {}   # frozenset of (group, vertex) -> times seen
 
     def prim_for(mat):
         if mat not in prims:
@@ -130,6 +131,13 @@ def build_geometry(mesh, textures, bind_mats):
             else:
                 order = [(0, 2, 1)]
             for tri in order:
+                # Double-sided surfaces are stored as a second face over the same vertices
+                # with reversed winding. Importers (Blender) drop a face whose vertex set
+                # repeats an earlier one, and the two normals would cancel, so each repeat
+                # gets its own copy of the vertices ("side").
+                fkey = frozenset((gi, verts[c]) for c in tri)
+                side = faces_seen.get(fkey, 0)
+                faces_seen[fkey] = side + 1
                 idx = []
                 for c in tri:
                     vi = verts[c]
@@ -138,20 +146,21 @@ def build_geometry(mesh, textures, bind_mats):
                         uv = ((u - tex.u_off) / tex.width, (v - tex.v_off) / tex.height)
                     else:
                         uv = (0.0, 0.0)
-                    k = (gi, vi, uv)
+                    k = (gi, vi, uv, side)
                     if k not in pr["keys"]:
                         pr["keys"][k] = len(pr["pos"])
                         pr["pos"].append(world[vi])
                         pr["uv"].append(uv)
                         b = int(g["vbone"][vi])
                         pr["joint"].append(b if b < len(bind_mats) else 0)
-                        pr["nkey"].append((gi, vi))
+                        pr["nkey"].append((gi, vi, side))
                     idx.append(pr["keys"][k])
                 pr["tris"].append(idx)
                 a, b_, c_ = (world[verts[t]] for t in tri)
                 n = np.cross(b_ - a, c_ - a)
                 for t in tri:
-                    normal_acc[(gi, verts[t])] = normal_acc.get((gi, verts[t]), 0) + n
+                    nk = (gi, verts[t], side)
+                    normal_acc[nk] = normal_acc.get(nk, 0) + n
 
     out = []
     for mat in sorted(prims):
