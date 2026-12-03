@@ -71,9 +71,11 @@ READ_ERRORS = (FormatError, struct.error, ValueError, IndexError)
 # --------------------------------------------------------------------------- names
 
 def read_tsv(path):
+    """Rows of a TSV file as dicts; lines starting with '#' are comments."""
     with open(path, encoding="utf-8") as f:
-        header = f.readline().rstrip("\n").split("\t")
-        return [dict(zip(header, line.rstrip("\n").split("\t"))) for line in f if line.strip()]
+        lines = [line.rstrip("\n") for line in f if line.strip() and not line.startswith("#")]
+    header = lines[0].split("\t") if lines else []
+    return [dict(zip(header, line.split("\t"))) for line in lines[1:]]
 
 
 def write_tsv(path, rows):
@@ -233,11 +235,42 @@ PARTY_MOTIONS = {
 }
 
 
+# Character-specific party clips outside the motion-slot table. Freya's Jump replaces her
+# IDLE_TO_CHANT / CHANT / MAGIC motions (Memoria SFX.cs).
+PARTY_SPECIAL = {"011_110": "JUMP_START", "011_111": "JUMP_AIRBORNE", "011_112": "JUMP_ATTACK"}
+
+_labels = None
+
+
+def animation_labels():
+    """Hades Workshop's hand-made animation labels (animation_labels.tsv): name -> label."""
+    global _labels
+    if _labels is None:
+        p = os.path.join(HERE, "animation_labels.tsv")
+        _labels = {r["name"]: r["label"] for r in read_tsv(p)} if os.path.exists(p) else {}
+    return _labels
+
+
+def label_suffix(label):
+    """'Goblin Punch 1' -> 'Goblin_Punch_1', "Devil’s Bell 1" -> 'Devils_Bell_1'."""
+    label = re.sub(r"[’'.,!?]", "", label)
+    return re.sub(r"[^A-Za-z0-9]+", "_", label).strip("_")
+
+
 def display_name(code):
-    """'ANH_MAIN_B0_001_103' -> 'ANH_MAIN_B0_001_103_ATTACK'; other names unchanged."""
-    m = re.fullmatch(r"ANH_MAIN_B0_\d{3}_(\d{3})", code or "")
-    if m and m.group(1) in PARTY_MOTIONS:
-        return f"{code}_{PARTY_MOTIONS[m.group(1)]}"
+    """Clip name: animation names that end in a number get what the number means.
+    'ANH_MAIN_B0_001_103' -> 'ANH_MAIN_B0_001_103_ATTACK' (party motion slot),
+    'ANH_MON_B3_001_030' -> 'ANH_MON_B3_001_030_Goblin_Punch_1' (Hades Workshop label).
+    Other names are unchanged."""
+    m = re.fullmatch(r"ANH_MAIN_B0_(\d{3})_(\d{3})", code or "")
+    if m:
+        special = PARTY_SPECIAL.get(f"{m.group(1)}_{m.group(2)}")
+        if special or m.group(2) in PARTY_MOTIONS:
+            return f"{code}_{special or PARTY_MOTIONS[m.group(2)]}"
+    if code and re.search(r"_\d{3}$", code):
+        label = label_suffix(animation_labels().get(code, ""))
+        if label and not re.fullmatch(r"[\d_]+|Dummy(_\d+)?", label):
+            return f"{code}_{label}"
     return code
 
 

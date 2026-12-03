@@ -131,10 +131,18 @@ The PS1 data only has numeric animation IDs. The names come from the Steam port'
 (via Memoria's database), which is how Square labelled them. Field and world-map clips have
 descriptive names (`ANH_SUB_F0_BTX_WALK`); battle clips are numbered (`ANH_MON_B3_125_000`).
 
-For party battle models the number is a fixed motion slot, so those clips get the slot's
-meaning appended, e.g. `ANH_MAIN_B0_001_103_ATTACK` or `ANH_MAIN_B0_001_501_WIN_LOOP` (slot table
-from Memoria's `BattlePlayerCharacter.PlayerMotionNum`). Party special moves (`6xx`, `11x`) and
-all enemy clips keep their plain numbers.
+Numbered clips get what the number means appended:
+
+- Party battle models: the number is a fixed motion slot, e.g. `ANH_MAIN_B0_001_103_ATTACK`
+  or `ANH_MAIN_B0_001_501_WIN_LOOP` (slot table from Memoria's
+  `BattlePlayerCharacter.PlayerMotionNum`). Freya's Jump clips are `_110_JUMP_START`,
+  `_111_JUMP_AIRBORNE` and `_112_JUMP_ATTACK`. Other party special moves keep their numbers.
+- Enemies and everything else: the hand-made label from Hades Workshop's animation
+  database, e.g. `ANH_MON_B3_001_000_Idle`, `ANH_MON_B3_001_007_Hit_Alternate`,
+  `ANH_MON_B3_001_030_Goblin_Punch_1`. Multi-part attacks are numbered in play order
+  (`Goblin_Punch_1` … `_5`). The labels are in `animation_labels.tsv`; to refresh them from
+  a newer Hades Workshop, run `tools/extract_hw_animation_labels.py
+  path/to/hades-workshop/Source/Database_Animation.cpp`.
 
 Clips are ordered with the bind-pose (idle) clip first and the rest alphabetically. Importers
 such as Blender make the first clip the active action, so the model opens in its idle.
@@ -252,6 +260,8 @@ PNGs written. Battle backgrounds and the world map have texture animations of th
 | `model_names.tsv` | 710 model IDs → internal code + readable name |
 | `animation_names.tsv` | 14,111 animation IDs → internal names |
 | `battle_scene_names.tsv` | 178 battle scene IDs → code + readable name |
+| `animation_labels.tsv` | animation name → Hades Workshop label, appended to numbered clips |
+| `tools/extract_hw_animation_labels.py` | regenerates `animation_labels.tsv` from Hades Workshop's source |
 | `tools/render_glb.py` | optional: software-render a GLB (any clip/frame) to a PNG preview |
 
 ## Decoding an .ecm on its own
@@ -282,5 +292,14 @@ all 561 objects and its unlit textured materials.
 - Battle background format and scene names: Hades Workshop.
 - World map format: reverse-engineered for this tool, with VRAM dumps from DuckStation to
   confirm how the textures are laid out at runtime.
-- Model names: [Hades Workshop](https://github.com/Tirlititi/hades-workshop) by Tirlititi (GPLv3).
+- Model names and enemy animation labels: [Hades Workshop](https://github.com/Tirlititi/hades-workshop)
+  by Tirlititi (GPLv3).
 - Animation names and frame rates: [Memoria](https://github.com/Albeoris/Memoria) by Albeoris.
+
+## License
+
+FF9rip is free software, released under the GNU General Public License version 3 (see
+`LICENSE`). It includes data derived from Hades Workshop (`model_names.tsv`,
+`animation_labels.tsv`, `battle_scene_names.tsv`), which is GPLv3 as well.
+
+The ripped models and textures are Square Enix's; this license covers the tool only.
