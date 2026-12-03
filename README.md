@@ -9,7 +9,7 @@ folders: one folder per model, each containing
 | `<name>.dae` | COLLADA 1.4.1: skinned mesh, skeleton, all animations on one timeline + `<animation_clip>` ranges |
 | `<name>.obj` / `.mtl` | static mesh in the same pose as the GLB/DAE bind pose |
 | `<name>_texNN.png` | textures (shared by the OBJ and DAE) |
-| `<name>_texNN_animA_frameFF.png` | texture animation frames (blinks, mouth flaps…): texture NN with frame FF of animation A pasted in |
+| `<name>_texNN_animA_frameFF.png` | texture animation frames (blinks, mouth flaps…): texture NN with frame FF of animation A pasted in; duplicates skipped |
 
 and a `manifest.tsv` listing every model (ID, internal code, name, triangle/texture/animation
 counts, how the animations were matched, which discs it appeared on).
@@ -205,24 +205,24 @@ origin, Y up.
 
 Eyes blinking, mouths moving, glowing lights and colour cycles are done on the PS1 by
 copying small rectangles of texture over the model's texture in VRAM (FF9.IMG entry type
-0x19; format notes in `texanim.py`). For every model that has them (178 on disc 1), each
-frame of each animation is written as a complete copy of the affected texture with that
-frame pasted in, cropped like the base texture:
+0x19; format notes in `texanim.py`). For every model that has them (178 on disc 1, 363
+distinct frames), each frame of each animation is written as a complete copy of the
+affected texture with that frame pasted in, cropped like the base texture:
 
 ```
 PARTY_BATTLE/ZidaneA/0285_Battle_ZidaneA_tex00.png               default (eyes open)
 PARTY_BATTLE/ZidaneA/0285_Battle_ZidaneA_tex00_anim0_frame00.png eyes closed
-PARTY_BATTLE/ZidaneA/0285_Battle_ZidaneA_tex00_anim1_frame00.png eyes open
-PARTY_BATTLE/ZidaneA/0285_Battle_ZidaneA_tex00_anim2_frame00.png blink, frame 0 (closed)
-PARTY_BATTLE/ZidaneA/0285_Battle_ZidaneA_tex00_anim2_frame01.png blink, frame 1 (open)
+PARTY_BATTLE/ZidaneA/0285_Battle_ZidaneA_tex00_anim1_frame00.png eyes open (7 texels differ from the default)
 ```
 
-So each PNG is a drop-in replacement for `<name>_texNN.png`. The animations are numbered as
-the game stores them. Most characters have three: close the eyes, open them, and a
-two-frame blink that the game plays at random intervals. Further ones are mouth
-movements, lights and the like. The manifest column `texture_anims` counts them. Battle
-backgrounds and the world map have texture animations of their own (scrolling water,
-flickering lights); those aren't exported.
+So each PNG is a drop-in replacement for `<name>_texNN.png`. A frame identical to the
+default texture or to a frame already written is skipped, so numbering can have gaps:
+most characters have three animations (close the eyes, open them, and a two-frame blink
+the game plays at random intervals), and the blink's frames are the same as the first
+two, so it writes nothing. Further animations are mouth movements, lights and the like.
+The manifest columns `texture_anims` and `texture_frames` count the animations and the
+PNGs written. Battle backgrounds and the world map have texture animations of their own
+(scrolling water, flickering lights); those aren't exported.
 
 ## Known limitations
 

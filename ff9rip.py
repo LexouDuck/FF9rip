@@ -16,6 +16,7 @@ Each model gets its own folder containing:
 plus a manifest.tsv in the output folder.
 """
 import argparse
+import hashlib
 import os
 import re
 import struct
@@ -36,6 +37,7 @@ import battlescene  # noqa: E402
 import worldmap  # noqa: E402
 import texanim  # noqa: E402
 from PIL import Image  # noqa: E402
+import numpy as np  # noqa: E402
 import static_export  # noqa: E402
 
 MODEL_DIRS = (3, 4, 7, 8, 10)
@@ -397,37 +399,45 @@ def gather_animations(grp, model_names, anim_names, skeleton_by_geo):
 
 def write_texture_animations(folder, base, var, geo, pretty):
     """One PNG per frame of each texture animation (blinks, mouth flaps): the model's
-    texture with that frame pasted in, cropped like the base texture. Returns the number
-    of animations written."""
+    texture with that frame pasted in, cropped like the base texture. A frame identical to
+    the base texture or to a frame already written (e.g. the "open eyes" frame, or the
+    blink, which reuses the close/open frames) is skipped. Returns (number of animations,
+    number of PNGs written)."""
     textures = var.textures
     if not textures:
-        return 0
+        return 0, 0
     occ = var.occurrences[0]
     try:
         anims = texanim.find_texanims(occ.img, occ)
         if not anims:
-            return 0
+            return 0, 0
         full = occ.textures()
     except READ_ERRORS:
-        return 0
+        return 0, 0
     if not full or len(full) != len(textures):
-        return 0
+        return 0, 0
     # battle models copy within one texture; models played by the field engine (field and
     # world models, and party field models stored with the battle ones) paste the frames
     # into whichever texture draws that spot
     kind = geo.split("_")[2][:1] if geo and geo.count("_") >= 2 else ""
     battle = kind == "B" if kind else (occ.directory in (7, 8) or (pretty or "").startswith("Battle"))
-    written = set()
+    animated, seen, frames = set(), {}, 0
     for ai, fi, k, rgba in texanim.animate_textures(var.mesh, full, anims, field_engine=not battle):
         t = textures[k]
         if t is None:
             continue
+        animated.add(ai)
         du, dv = t.u_off - full[k].u_off, t.v_off - full[k].v_off
-        crop = rgba[dv:dv + t.height, du:du + t.width]
+        crop = np.ascontiguousarray(rgba[dv:dv + t.height, du:du + t.width])
+        known = seen.setdefault(k, {hashlib.sha1(np.ascontiguousarray(t.rgba).tobytes()).digest()})
+        digest = hashlib.sha1(crop.tobytes()).digest()
+        if digest in known:
+            continue
+        known.add(digest)
         Image.fromarray(crop, "RGBA").save(
             os.path.join(folder, f"{base}_tex{k:02d}_anim{ai}_frame{fi:02d}.png"), optimize=True)
-        written.add(ai)
-    return len(written)
+        frames += 1
+    return len(animated), frames
 
 
 def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, location):
@@ -465,7 +475,7 @@ def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, locati
         exporters.write_obj(folder, base, prims, textures)
     if not args.no_dae:
         collada.write_dae(os.path.join(folder, base + ".dae"), base, mesh, prims, pose, mats, anims)
-    tex_anims = write_texture_animations(folder, base, var, geo, pretty)
+    tex_anims, tex_frames = write_texture_animations(folder, base, var, geo, pretty)
     return dict(folder=os.path.relpath(folder, outdir).replace(os.sep, "/"), model_id=mid,
                 geo_code=geo or "", name=pretty or "", directory=d,
                 category=DIRECTORY_NAMES.get(d, ""), variant=vno + 1, bones=len(mesh.bones),
@@ -473,6 +483,7 @@ def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, locati
                 textures=len({p["material"] for p in prims if p["material"] >= 0}),
                 animations=len(anims), anim_match=["none", "exact", "variant", "skeleton"][tier],
                 bind_pose=bind["name"] if bind else "rest", fps=fps, texture_anims=tex_anims,
+                texture_frames=tex_frames,
                 occurrences=len(var.occurrences), sources=",".join(sorted(grp.sources)))
 
 
