@@ -552,24 +552,30 @@ class ModelOccurrence:
                     out.append(None)
                     continue
                 # whole texture page: crop to the used area later
-                out.append(Texture(tim_page_to_rgba(page, clut, mat), 0, 0, crop=True))
+                out.append(Texture(tim_page_to_rgba(page, clut, mat), 0, 0, crop=True,
+                                   ppw=PIXELS_PER_WORD.get(mat["tex_mode"], 1)))
             return out
         out = []
         for p in hdr.ptrs:
             try:
                 tim = read_tim(img, p)
                 # battle-model UVs are relative to a 128-line band of the texture page
-                out.append(Texture(tim_to_rgba(tim), 0, tim["rect"][1] % 128))
+                out.append(Texture(tim_to_rgba(tim), 0, tim["rect"][1] % 128,
+                                   ppw=PIXELS_PER_WORD.get(tim["format"], 1)))
             except (FormatError, struct.error, ValueError, IndexError):
                 out.append(None)
         return out
 
 
+PIXELS_PER_WORD = {0: 4, 1: 2, 2: 1}   # TIM format / tpage depth mode -> texels per VRAM word
+
+
 class Texture:
     """RGBA image plus the offset of its top-left corner in the model's UV space."""
 
-    def __init__(self, rgba, u_off, v_off, crop=False):
+    def __init__(self, rgba, u_off, v_off, crop=False, ppw=2):
         self.rgba, self.u_off, self.v_off, self.crop = rgba, u_off, v_off, crop
+        self.ppw = ppw   # texels per 16-bit VRAM word: 4 (4 bpp), 2 (8 bpp) or 1 (15 bpp)
 
     @property
     def width(self):
@@ -631,7 +637,7 @@ def crop_textures(mesh, textures):
         u1, v1 = us.max(axis=0) + 1
         u0, v0 = max(u0, 0), max(v0, 0)
         u1, v1 = min(max(u1, u0 + 1), tex.width), min(max(v1, v0 + 1), tex.height)
-        out[m] = Texture(tex.rgba[v0:v1, u0:u1].copy(), tex.u_off + u0, tex.v_off + v0)
+        out[m] = Texture(tex.rgba[v0:v1, u0:u1].copy(), tex.u_off + u0, tex.v_off + v0, ppw=tex.ppw)
     return out
 
 
