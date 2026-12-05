@@ -108,6 +108,15 @@ the same way and the body parts are piled into a line. So the bind pose is taken
 frame of the model's idle animation (`IDLE`, or clip `_000` for battle models). The manifest
 column `bind_pose` says which. `--rest-pose` gives you the raw version if you want it.
 
+Models without an idle clip use a standing clip or a one-frame `_B`/`_P` clip (Hades
+Workshop labels these "Dummy"), which is usually a good neutral pose for props. A few
+dummy clips were authored for an older bone order of their model, though: posed with
+them, the field airships' propellers and ailerons get each other's rotations and scatter.
+So a dummy clip is skipped as the bind pose when most of its bone rotations occur in one
+of the model's real clips, but on different bones. On disc 1 this affects exactly the
+three field airships, which use their FLY clip instead. The dummy clips are still
+exported.
+
 ## Shading
 
 The PS1 draws these models without lighting: the texture colour is what you see. Every

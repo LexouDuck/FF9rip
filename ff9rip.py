@@ -287,8 +287,40 @@ def order_clips(anims, bind):
     return ([bind] if bind is not None else []) + rest
 
 
+def _misordered_dummy(dummy, others):
+    """True if a '_B'/'_P' dummy clip was authored for a different bone order than the
+    model has: most of its bone rotations appear in one of the model's real clips, but on
+    other bones. (The field airships' _B clips: posed with them, the propellers and
+    ailerons get each other's rotations and scatter.)"""
+    qd = dummy["anim"].quats[0]
+    n = len(qd) - 1
+    if n < 3:
+        return False
+
+    def close(a, b):
+        return abs(float(np.dot(a, b))) > 0.999
+
+    for o in others:
+        for qo in o["anim"].quats:
+            if len(qo) != len(qd):
+                break
+            elsewhere = sum(1 for i in range(1, len(qd)) if not close(qd[i], qo[i])
+                            and any(close(qd[i], qo[j]) for j in range(1, len(qd)) if j != i))
+            if elsewhere >= 0.75 * n:
+                return True
+    return False
+
+
 def choose_bind_anim(anims):
-    """Prefer an idle/standing animation for the static pose."""
+    """Prefer an idle/standing animation for the static pose. A '_B'/'_P' dummy clip
+    (Hades Workshop: "Dummy B"/"Dummy P") is a good neutral pose for most props, but is
+    skipped when it was authored for another bone order (see _misordered_dummy)."""
+    def dummy(a):
+        return re.search(r"_[BP]$", (a["code"] or "").upper()) is not None
+
+    real = [a for a in anims if not dummy(a)]
+    usable = [a for a in anims if not (dummy(a) and real and _misordered_dummy(a, real))]
+
     def score(a):
         n = (a["code"] or "").upper()
         if "IDLE" in n:
@@ -298,7 +330,7 @@ def choose_bind_anim(anims):
         if n.endswith("_B") or "STAND" in n:
             return 2
         return 3
-    return min(anims, key=lambda a: (score(a), a["anim"].id)) if anims else None
+    return min(usable, key=lambda a: (score(a), a["anim"].id)) if usable else None
 
 
 # --------------------------------------------------------------------------- collection
