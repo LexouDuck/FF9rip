@@ -427,7 +427,8 @@ def prune_variants(grp):
 def gather_animations(grp, model_names, anim_names, skeleton_by_geo):
     """Animations for a model, by decreasing confidence:
        1. named for this exact model          (ANH_MON_B3_001_* for GEO_MON_B3_001)
-       2. named for a sibling variant          (ANH_NPC_F0_BBA_* for GEO_NPC_F1_BBA), same bone count
+       2. named for a sibling variant          (ANH_NPC_F0_BBA_* for GEO_NPC_F1_BBA), same bone
+          count and, if the sibling's model is known, the same bone hierarchy
        3. stored next to the model and authored for an identical skeleton (e.g. Trance forms)"""
     geo = model_names.get(grp.model_id, (None, None))[0]
     nb = len(grp.skeleton)
@@ -442,9 +443,18 @@ def gather_animations(grp, model_names, anim_names, skeleton_by_geo):
         except READ_ERRORS:
             return False
 
+    parents = [p for _length, p in grp.skeleton]
+
+    def hierarchy_ok(aid):
+        # a sibling variant can have the same bone count but bones in another arrangement
+        # (GEO_NPC_F2_MOG, the moogle child, vs the adult moogles): its clips would rotate
+        # the wrong bones. Bone lengths may differ (male / female variants).
+        owner = skeleton_by_geo.get("GEO_" + "_".join(anim_names[aid].split("_")[1:4]))
+        return owner is None or [p for _length, p in owner] == parents
+
     tiers = [
         lambda aid, v: anim_owner_exact(anim_names.get(aid), geo),
-        lambda aid, v: anim_owner_loose(anim_names.get(aid), geo) and bone_ok(*v),
+        lambda aid, v: anim_owner_loose(anim_names.get(aid), geo) and bone_ok(*v) and hierarchy_ok(aid),
         lambda aid, v: bone_ok(*v) and (
             anim_names.get(aid) is None
             or skeleton_by_geo.get("GEO_" + "_".join(anim_names[aid].split("_")[1:4])) in (None, grp.skeleton)),

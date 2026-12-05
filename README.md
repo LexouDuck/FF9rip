@@ -166,8 +166,12 @@ Animation names (from Memoria) encode their owner: `ANH_MON_B3_001_*` belongs to
 `GEO_MON_B3_001` (Goblin). Matching, in order (`anim_match` column):
 
 1. **exact**: named for this model.
-2. **variant**: named for a sibling variant of the same character, with the same bone
-   count (e.g. `GEO_NPC_F1_BBA` Grandma uses the `ANH_NPC_F0_BBA_*` clips).
+2. **variant**: named for a sibling variant of the same character, with the same bones
+   (e.g. `GEO_NPC_F1_BBA` Grandma uses the `ANH_NPC_F0_BBA_*` clips). The same bone count
+   isn't enough: the moogle child (`GEO_NPC_F2_MOG`) has as many bones as the adult
+   moogles but arranged differently, so its clips scrambled them. A sibling's clips are
+   only used if its model has the same bone hierarchy (each bone's parent); bone lengths
+   may differ.
 3. **skeleton**: stored next to the model and authored for an identical skeleton. This is how
    Trance forms get their base form's 34 battle animations.
 
