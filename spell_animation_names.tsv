@@ -1,0 +1,397 @@
+# Spell animation names from Hades Workshop by Tirlititi (GPL-3.0),
+# https://github.com/Tirlititi/hades-workshop Source/Database_SpellAnimation.cpp
+id	name
+0	Fire (Single)
+1	[Special Curaga]
+2	Fira (Single)
+3	Thunder (Single)
+4	Blizzara (Single)
+5	Thundera (Single)
+6	Blizzard (Single)
+7	Firaga (Single)
+8	Cure (Single)
+9	Cure (Multi)
+10	Poison
+11	Esuna
+12	Panacea
+13	Stona
+14	Berserk (Single)
+15	Full Life
+16	Instant
+17	Life
+18	Smoke
+19	Steal-1
+20	Steal-2
+21	Poison (Single)
+22	Water (Single)
+23	Snowflakes
+24	Thundaga (Single)
+25	Mini (Single)
+26	Sleep (Single)
+27	Float (Single)
+28	Aqua Breath
+29	Aerial Slash-1
+30	1000 Needles
+31	Explosion
+32	Regen
+33	Greater Smoke
+34	[Kraken's Arm-Death]
+35	Psychokinesis
+36	Aerial Slash-2
+37	[Lockup]
+38	Shiva (Full)
+39	[Lockup]
+40	Elixir
+41	White Wind
+42	Silence (Single)
+43	Aerial Slash-3
+44	Bad Breath
+45	Angel's Snack
+46	Magic Break
+47	Flame
+48	Pollen
+49	Glare
+50	Glowing Eyes
+51	Snort
+52	Cold Breath
+53	Oil Shot
+54	Inferno
+55	Blind
+56	Comet
+57	Osmose
+58	Earthquake
+59	Trouble Juice
+60	Rainbow Storm
+61	Luna
+62	Blizzard (Multi)
+63	Shell
+64	Bubbles
+65	Energy Blast
+66	Thunder (Multi)
+67	Ink
+68	Ultra Sound Wave
+69	Aerial Slash
+70	Fire (Multi)
+71	Fira (Multi)
+72	Firaga (Multi)
+73	Thundara (Multi)
+74	Goblin Punch
+75	Sandstorm
+76	Float (Multi)
+77	Blizzara (Multi)
+78	Sleep (Multi)
+79	Reflect
+80	[Game Crash]
+81	Mighty Guard
+82	Limit Glove
+83	White Draw
+84	[Game Crash]
+85	Chakra (Single)
+86	Chakra (Multi)
+87	Holy
+88	Matra Magic
+89	Haste
+90	Might
+91	[Game Crash]
+92	Armor Break
+93	Bio (Single)
+94	Death
+95	Water (Multi)
+96	Confuse (Single)
+97	Confuse (Multi)
+98	Demi (Single)
+99	Demi (Multi)
+100	[Attack-1...]
+119	Steal-3
+120	Bio (Multi)
+121	Demi Shock (Single)
+122	Demi Shock (Multi)
+123	Protect
+124	Mini (Multi)
+125	Flare
+126	Slow
+127	Silence (Multi)
+128	Dispel
+129	LV4 Holy
+130	Magic Hammer
+131	Scan
+132	Drain
+133	Thundaga (Multi)
+134	Meteor (Success)
+135	Spare Change (Single)
+136	Spare Change (Multi)
+137	Revive (Single)
+138	Auto-Life
+139	Aerial Slash-4
+140	Berserk (Multi)
+141	Cura (Single)
+142	Curaga (Single)
+143	Meteor (Fail)
+144	Curaga (Multi)
+145	Entice
+146	Hypnotize
+147	Cannon
+148	Trine
+149	Stop
+150	Frost
+151	Blizzaga (Single)
+152	Blizzaga (Multi)
+153	Break
+154	LV5 Death
+155	Lava Gun x6
+156	Starburst
+157	Blind (Multi)
+158	Blind (Single)
+159	Pyro
+160	String
+161	Blaster
+162	Cura (Multi)
+163	Electrocute
+164	Buzz
+165	Pollen
+166	Firestorm
+167	Water Gun
+168	Reis' Wind
+169	Lightning
+170	Snowstorm
+171	Maelstrom
+172	Bio Breath
+173	Aero Breath
+174	Venom Breath
+175	Zombie Breath
+176	Autumn Leaves
+177	Carbuncle-Ruby (Full)
+178	Twister
+179	Leviathan (Full)
+180	Aero
+181	Rainbow Wind
+182	Scorch
+183	Heavy
+184	Atomos (Full)
+185	Sandstorm
+186	Ramuh (Full)
+187	Mustard Bomb
+188	Darkside-1
+189	Minus Strike-1
+190	Iai Strike-1
+191	Thunder Slash-1
+192	Shock-1
+193	No Mercy (Single)
+194	No Mercy (Multi)
+195	Curse (Single)
+196	Curse (Multi)
+197	Aura (Single)
+198	Aura (Multi)
+199	Focus
+200	Steal-Main
+201	Jewel
+202	Poison (Multi)
+203	Nanoflare
+204	Meteorite
+205	Aera-2
+206	Gradual Petrify
+207	Stock Break-1
+208	Power Break
+209	Mental Break
+210	Fenrir-Earth (Full)
+211	Phoenix (Full)
+212	Fire Sword
+213	Fira Sword
+214	Firaga Sword
+215	Thunder Sword
+216	Thundara Sword
+217	Thundaga Sword
+218	Blizzard Sword
+219	Blizzara Sword
+220	Blizzaga Sword
+221	Bio Sword
+222	Water Sword
+223	Flare Sword
+224	Doomsday Sword
+225	Phoenix-Rebirth Flame
+226	Fenrir-Wind (Full)
+227	Bahamut (Full)
+228	Frog Drop
+229	Soul Blade
+230	Twinkle
+231	Thievery
+232	[Teleport]
+233	Annoy
+234	Sacrifice
+235	Psychokinesis
+236	Doom
+237	Roulette
+238	Mirror
+239	Red Clipper
+240	Sand Breath
+241	Free Energy
+242	Tidal Flame
+243	Scoop Art
+244	Shift Break
+245	Stellar Circle 5
+246	Meo Twister
+247	Solution 9
+248	Grand Lethal
+249	Flee-Skill
+250	Detect
+251	Madeen (Full)
+252	[Flee]
+253	[Prepare Attack]
+254	Eat
+255	Cook
+256	Solution
+257	[Trance-Activate]
+258	Rise
+259	Mist
+260	Soul Out
+261	Odin (Full)
+262	Slime
+263	[Game Crash]
+264	[Game Crash]
+265	Throw-Racket
+266	Throw-Thief Sword
+267	Throw-Sword
+268	Throw-Spear
+269	Throw-Claw
+270	Throw-Rod
+271	Throw-Fork
+272	Throw-Dagger
+273	Steal-4
+274	Devour
+275	Light Shell
+276	Ifrit (Full)
+277	Throw-Disc
+278	Ether
+279	Eye Drops
+280	Echo Screen
+281	Magic Tag
+282	Vaccine
+283	Annoyntment
+284	Aeraga
+285	Forcefield
+286	Virus Fly
+287	Dark Matter
+288	Dead Pepper
+289	Gysahl Greens
+290	Tent
+291	Raining Swords
+292	Ore
+293	Poly
+294	Boomerang
+295	Shimmer
+296	Dragon Breath
+297	Pumpkin Head
+298	Jet Fire
+299	Photon
+300	Magnitude 8
+301	Sinkhole
+302	[Disappear]
+303	Paper Storm
+304	Propeller Wind
+305	Accumulate
+306	Green Smoke
+307	Red Smoke
+308	Doomsday
+309	Curse
+310	Absorb
+311	Flame
+312	Lucky Seven
+313	[Weapon Attack-1...]
+377	Medeo
+378	Madeen (Short)
+381	Ark (Full)
+382	Chestnut
+383	Poison
+384	[Ultima-Memoria]
+385	Countdown (Single)
+386	Countdown (Multi)
+387	Cherry Blossom
+388	Spear
+389	Spear-Trance
+390	Earth Shake
+391	Fire Blades
+392	LV3 Def-less
+393	Jump
+394	[Trance-Kuja]
+395	Rippler
+396	Rise
+397	Climhazzard-1
+398	Charge!
+399	What's That!?
+400	Smoke
+401	Lancer
+402	Smoke (Self)
+403	Atomic Ray
+404	Shockwave
+405	Bahamut (Short)
+406	Leviathan (Short)
+407	Shiva (Short)
+408	Tidal Waves
+409	Darkside-2
+410	Minus Strike-2
+411	Iai Strike-2
+412	Thunder Slash-2
+413	Shock-2
+414	Stock Break-2
+415	Ramuh (Short)
+416	Flaming Sword
+417	Climhazzard-2
+418	[Steiner VS Blank]
+419	Yellow Shot
+420	[Deathguise-Death]
+421	Revive (Multi)
+422	Water Gun x3
+423	Electricity
+424	Odin (Short)
+425	Virus Powder
+426	[Game Crash]
+427	Waterga
+428	Virus Crunch
+429	Green Sparkle
+430	[Game Crash]
+431	[Valia Pira-Death]
+432	[Ozma-Death]
+433	Dust Storm
+434	Lapis Laser
+435	[Necron-Death]
+436	Flare Star
+437	Dummy
+438	[Silver Dragon-Death]
+439	[Nova Dragon-Death]
+440	[Gizamaluke-Death]
+441	[Gizamaluke-Engage]
+442	[Game Crash]
+443	Climhazzard-3
+444	[Game Crash]
+445	Ifrit (Short)
+446	Atomos (Short)
+447	Ark (Short)
+457	Thunder Slash-3
+458	Shock-3
+459	Stock Break-3
+460	[Sealion-Engage]
+486	Ragtime True
+487	Ragtime False
+489	[Trance-End]
+490	Dragon's Crest
+491	Six Dragons
+492	[Ultima-Terra]
+493	Carbuncle-Pearl (Full)
+494	Carbuncle-Emerald (Full)
+495	Carbuncle-Diamond (Full)
+496	[Necron-Engage]
+497	[Necron-Teleport]
+498	Grand Cross
+499	Neutron Ring
+500	Vanish
+501	Night
+502	Aera-1
+503	Blue Shockwave
+504	Carbuncle-Ruby (Short)
+505	Carbuncle-Pearl (Short)
+506	Carbuncle-Emerald (Short)
+507	Carbuncle-Diamond (Short)
+508	Fenrir-Earth (Short)
+509	Fenrir-Wind (Short)
+510	Phoenix (Short)
+511	[Channel]

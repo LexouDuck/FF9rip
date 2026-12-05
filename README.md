@@ -42,6 +42,7 @@ python ff9rip.py FF9.IMG -o ff9_models
 python ff9rip.py FF9.IMG -o out --dirs world-map            # just the world map
 python ff9rip.py FF9.IMG -o out --dirs battle-scenes        # just the battle backgrounds
 python ff9rip.py FF9.IMG -o out --dirs party,enemies        # just party + enemy models
+python ff9rip.py FF9.IMG -o out --dirs summons              # just the summons
 python ff9rip.py FF9.IMG -o out --only 152,285              # Goblin + Battle Zidane
 ```
 
@@ -56,7 +57,7 @@ Options:
 
 | option | effect |
 |---|---|
-| `--dirs LIST` | what to rip, by name or FF9.IMG directory number: `world-models` (3), `field` (4), `battle-scenes` (6), `enemies` (7), `weapons` (8), `party` (10), `world-map` (12). Default: everything |
+| `--dirs LIST` | what to rip, by name or FF9.IMG directory number: `world-models` (3), `field` (4), `battle-scenes` (6), `enemies` (7), `weapons` (8), `party` (10), `world-map` (12), `summons` (13). Default: everything |
 | `--only ID,ID,...` | only these model IDs (see `model_names.tsv`); battle scenes and the world map are skipped when it's given |
 | `--no-dae`, `--no-obj` | skip those formats (DAE is ~75% of the output size) |
 | `--no-anim` | skip animations |
@@ -81,6 +82,9 @@ ff9_models/
   BG_BATTLE/Alexandria_Castle_Queen_s_Chamber/007_Alexandria_Castle_Queen_s_Chamber.{glb,dae,obj,mtl} + _tex00.png ...
   world_map.tsv
   WORLDMAP/World_Map/1021_World_Map.{glb,dae,obj,mtl} + 1021_World_Map_alternate_blocks.* + textures
+  summons.tsv
+  SUMMON/Shiva/038_Shiva.{glb,dae,obj,mtl} + _tex00.png ...
+  SPELL/Death/431_Death...
 ```
 
 Folders are named after the model, without the prefix their category already says
@@ -209,6 +213,37 @@ origin, Y up.
   exported separately. Two extra blocks at the start of the file, which the grid doesn't
   reference, are also skipped.
 
+## Summons
+
+The summons (eidolons) aren't stored with the other models: each is part of its spell
+animation, the self-contained effect file the battle engine plays when it's cast (FF9.IMG
+directory 13, 511 files numbered as in Hades Workshop). A spell file holds the effect's
+code, sounds and effect textures, and for summons the creature itself. Its model is in the
+same format as the battle models, followed by its animations, with five or six 128×128
+8-bit textures in a separate entry. Format notes are in `summon.py`.
+
+Every battle summon is on disc 1. Alexander isn't a battle summon, so there's no spell model for him:
+
+```
+SUMMON/Shiva  Ifrit  Ramuh  Atomos  Odin  Leviathan  Bahamut  Ark  Ark-Short  Fenrir  Phoenix
+       Madeen  Carbuncle-Ruby  Carbuncle-Pearl  Carbuncle-Emerald  Carbuncle-Diamond
+SPELL/Death   (the figure the enemies' Death spells and Grand Cross show)
+```
+
+The folder prefix is the spell animation number. Files that show the same model with the
+same textures are merged, with all their clips: Fenrir's two forms (`Fenrir_Earth_00`…,
+`Fenrir_Wind_00`…) and Phoenix with Rebirth Flame. The four Carbuncles and Ark's short
+version recolour their textures, so they are separate models. Clips are named after the
+spell and numbered in storage order. They play at the battle rate, 15 fps: the effect
+engine advances once per battle tick (Memoria calls `SFX_Update` from the battle loop).
+Most summons have one Full and one Short spell. Only Ark's Short spell has its own model;
+the others reuse the Full one.
+
+The bind pose is the first clip's first frame, unless that frame is less than half as tall
+as another clip's. Bahamut's first clips start mid-dive, so he uses `Bahamut_03`, and Phoenix uses
+`Phoenix_01`. The effects themselves (flames, ice, lightning, the camera moves) are
+programs with their own data and aren't exported.
+
 ## Texture animations
 
 Eyes blinking, mouths moving, glowing lights and colour cycles are done on the PS1 by
@@ -260,6 +295,8 @@ PNGs written. Battle backgrounds and the world map have texture animations of th
 | `model_names.tsv` | 710 model IDs → internal code + readable name |
 | `animation_names.tsv` | 14,111 animation IDs → internal names |
 | `battle_scene_names.tsv` | 178 battle scene IDs → code + readable name |
+| `summon.py` | summon / spell models: directory 13 file table, spell file chunks, model + textures + animations |
+| `spell_animation_names.tsv` | spell animation numbers → names (Hades Workshop) |
 | `animation_labels.tsv` | animation name → Hades Workshop label, appended to numbered clips |
 | `tools/extract_hw_animation_labels.py` | regenerates `animation_labels.tsv` from Hades Workshop's source |
 | `tools/render_glb.py` | optional: software-render a GLB (any clip/frame) to a PNG preview |
@@ -292,7 +329,7 @@ all 561 objects and its unlit textured materials.
 - Battle background format and scene names: Hades Workshop.
 - World map format: reverse-engineered for this tool, with VRAM dumps from DuckStation to
   confirm how the textures are laid out at runtime.
-- Model names and enemy animation labels: [Hades Workshop](https://github.com/Tirlititi/hades-workshop)
+- Model names, enemy animation labels, spell animation names: [Hades Workshop](https://github.com/Tirlititi/hades-workshop)
   by Tirlititi (GPLv3).
 - Animation names and frame rates: [Memoria](https://github.com/Albeoris/Memoria) by Albeoris.
 
@@ -300,6 +337,7 @@ all 561 objects and its unlit textured materials.
 
 FF9rip is free software, released under the GNU General Public License version 3 (see
 `LICENSE`). It includes data derived from Hades Workshop (`model_names.tsv`,
-`animation_labels.tsv`, `battle_scene_names.tsv`), which is GPLv3 as well.
+`animation_labels.tsv`, `battle_scene_names.tsv`, `spell_animation_names.tsv`), which is
+GPLv3 as well.
 
 The ripped models and textures are Square Enix's; this license covers the tool only.

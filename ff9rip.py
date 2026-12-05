@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import ff9img  # noqa: E402
-from ff9img import (DIRECTORY_NAMES, FF9Img, FormatError,  # noqa: E402
+from ff9img import (DIRECTORY_NAMES, KIND_FPS, FF9Img, FormatError,  # noqa: E402
                     anim_bone_count, animation_fps, crop_textures, enumerate_models, mesh_hash,
                     read_animation, read_model, texture_hash)
 import exporters  # noqa: E402
@@ -36,6 +36,7 @@ import collada  # noqa: E402
 import battlescene  # noqa: E402
 import worldmap  # noqa: E402
 import texanim  # noqa: E402
+import summon  # noqa: E402
 from PIL import Image  # noqa: E402
 import numpy as np  # noqa: E402
 import static_export  # noqa: E402
@@ -44,10 +45,11 @@ MODEL_DIRS = (3, 4, 7, 8, 10)
 # names accepted by --dirs, besides the directory numbers
 DIR_ALIASES = {
     "world-models": 3, "field": 4, "battle-scenes": 6, "enemies": 7, "weapons": 8,
-    "party": 10, "world-map": 12,
+    "party": 10, "world-map": 12, "summons": 13,
 }
 DIR_ALIASES.update({"world": 3, "scenes": 6, "battle-backgrounds": 6, "enemy": 7, "weapon": 8,
-                    "worldmap": 12, "world_map": 12, "battle_scenes": 6})
+                    "worldmap": 12, "world_map": 12, "battle_scenes": 6, "summon": 13,
+                    "spells": 13})
 
 
 def parse_dirs(spec):
@@ -128,6 +130,10 @@ def folder_names(items):
 OUTPUT_FOLDERS = {3: "WORLD", 4: "FIELD", 7: "ENEMY", 8: "WEAPON", 10: "PARTY_FIELD"}
 SCENES_FOLDER = "BG_BATTLE"
 WORLD_MAP_FOLDER = "WORLDMAP"
+SUMMON_FOLDER = "SUMMON"      # eidolons, from the spell animations (directory 13)
+SPELL_FOLDER = "SPELL"        # other models found in spell animations
+EIDOLONS = ("Shiva", "Ifrit", "Ramuh", "Atomos", "Odin", "Leviathan", "Bahamut", "Ark",
+            "Carbuncle", "Fenrir", "Phoenix", "Madeen", "Alexander")
 
 
 def model_location(directory, name):
@@ -473,19 +479,14 @@ def write_texture_animations(folder, base, var, geo, pretty):
     return len(animated), frames
 
 
-def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, location):
-    d, mid = grp.directory, grp.model_id
-    top, folder_name = location
-    geo, pretty = model_names.get(mid, (None, None))
-    base = f"{mid:04d}_{safe(pretty)}" if pretty else f"{mid:04d}_{DIRECTORY_NAMES.get(d, 'dir' + str(d))}_model"
-    if vno:
-        base += f"_v{vno + 1}"
-        folder_name += f"_v{vno + 1}"
-    folder = os.path.join(outdir, top, folder_name)
-    os.makedirs(folder, exist_ok=True)
-
-    mesh, textures = var.mesh, var.textures
-    bind = None if args.rest_pose else choose_bind_anim(anims)
+def write_model_files(folder, base, mesh, textures, anims, args, extras, bind=None):
+    """Write <base>.glb (+ .obj/.mtl, .dae, textures) for a skinned model posed in its
+    bind clip (chosen by choose_bind_anim unless given). Returns (bind clip or None,
+    primitives, ordered clips, fps string)."""
+    if bind is None:
+        bind = choose_bind_anim(anims)
+    if args.rest_pose:
+        bind = None
     anims = order_clips(anims, bind if bind is not None else choose_bind_anim(anims))
     if bind is not None:
         pose = exporters.Pose(mesh, bind["anim"].root_loc[0], bind["anim"].quats[0])
@@ -498,8 +499,7 @@ def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, locati
     if args.fps:
         anims = [dict(a, fps=args.fps) for a in anims]
     fps = ",".join(str(f) for f in sorted({a["fps"] for a in anims})) or "-"
-    extras = dict(model_id=mid, geo_code=geo, name=pretty, directory=d,
-                  bind_pose=bind["name"] if bind else "rest")
+    extras = dict(extras, bind_pose=bind["name"] if bind else "rest")
     exporters.write_glb(os.path.join(folder, base + ".glb"), base, mesh, prims, textures,
                         pose, mats, anims, extras)
     if not args.no_obj or not args.no_dae:
@@ -508,6 +508,24 @@ def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, locati
         exporters.write_obj(folder, base, prims, textures)
     if not args.no_dae:
         collada.write_dae(os.path.join(folder, base + ".dae"), base, mesh, prims, pose, mats, anims)
+    return bind, prims, anims, fps
+
+
+def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, location):
+    d, mid = grp.directory, grp.model_id
+    top, folder_name = location
+    geo, pretty = model_names.get(mid, (None, None))
+    base = f"{mid:04d}_{safe(pretty)}" if pretty else f"{mid:04d}_{DIRECTORY_NAMES.get(d, 'dir' + str(d))}_model"
+    if vno:
+        base += f"_v{vno + 1}"
+        folder_name += f"_v{vno + 1}"
+    folder = os.path.join(outdir, top, folder_name)
+    os.makedirs(folder, exist_ok=True)
+
+    mesh, textures = var.mesh, var.textures
+    bind, prims, anims, fps = write_model_files(
+        folder, base, mesh, textures, anims, args,
+        dict(model_id=mid, geo_code=geo, name=pretty, directory=d))
     tex_anims, tex_frames = write_texture_animations(folder, base, var, geo, pretty)
     return dict(folder=os.path.relpath(folder, outdir).replace(os.sep, "/"), model_id=mid,
                 geo_code=geo or "", name=pretty or "", directory=d,
@@ -643,13 +661,57 @@ def export_world_map(images, out, args):
     return len(found), failures
 
 
+def export_spell_models(images, out, args):
+    """Summons and other models stored in the spell animations (see summon.py)."""
+    names = summon.load_spell_names()
+    models, sources = [], {}
+    for label, img in images:
+        for m in summon.find_spell_models(img):
+            models.append(m)
+            sources.setdefault(m.spell, set()).add(label)
+    groups = summon.group_spell_models(models, names)
+    items = []
+    for g in groups:
+        top = SUMMON_FOLDER if g["name"].split("-")[0].split(" ")[0] in EIDOLONS else SPELL_FOLDER
+        items.append((top, g["id"], g["name"], "Spell", 3))
+    fnames = folder_names(items)
+    rows, failures = [], 0
+    for g, (top, _i, _n, _f, _w) in zip(groups, items):
+        folder_name = fnames[(top, g["id"])]
+        base = f"{g['id']:03d}_{safe(g['name'])}"
+        folder = os.path.join(out, top, folder_name)
+        try:
+            os.makedirs(folder, exist_ok=True)
+            anims = [] if args.no_anim else [
+                dict(anim=a, code=clip, name=clip, fps=KIND_FPS["B"]) for clip, a in g["clips"]]
+            bind, prims, anims, fps = write_model_files(
+                folder, base, g["mesh"], g["textures"], anims, args,
+                dict(spell_animations=g["spells"], name=g["name"]),
+                bind=anims[summon.bind_clip(g)] if anims else None)
+            rows.append(dict(folder=f"{top}/{folder_name}", spell_ids=",".join(map(str, g["spells"])),
+                             name=g["name"], bones=len(g["mesh"].bones),
+                             triangles=sum(len(p["tris"]) for p in prims),
+                             textures=len({p["material"] for p in prims if p["material"] >= 0}),
+                             animations=len(anims), bind_pose=bind["name"] if bind else "rest",
+                             fps=fps, sources=",".join(sorted(set().union(
+                                 *(sources.get(s, set()) for s in g["spells"]))))))
+            print(f"  {top}/{folder_name}: {rows[-1]['triangles']} tris, {len(anims)} clips", flush=True)
+        except Exception as e:
+            failures += 1
+            print(f"  {top}/{folder_name}: FAILED ({e})", flush=True)
+            if os.environ.get("FF9RIP_DEBUG"):
+                traceback.print_exc()
+    write_tsv(os.path.join(out, "summons.tsv"), rows)
+    return len(groups), failures
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso/.bin.ecm)")
     ap.add_argument("-o", "--out", default="ff9_models", help="output folder (default: ff9_models)")
-    ap.add_argument("--dirs", default="3,4,6,7,8,10,12",
+    ap.add_argument("--dirs", default="3,4,6,7,8,10,12,13",
                     help="what to rip, by name or FF9.IMG directory number: world-models (3), field (4), "
-                         "battle-scenes (6), enemies (7), weapons (8), party (10), world-map (12). "
+                         "battle-scenes (6), enemies (7), weapons (8), party (10), world-map (12), summons (13). "
                          "Default: everything. E.g. --dirs world-map, or --dirs party,enemies")
     ap.add_argument("--only", default="",
                     help="comma-separated model IDs to rip (see model_names.tsv); when given, battle "
@@ -714,6 +776,10 @@ def main():
             n, f = export_world_map(images, args.out, args)
             failures += f
             summary.append(f"{n} world map{'s' if n != 1 else ''}")
+        if 13 in dirs and not only:
+            n, f = export_spell_models(images, args.out, args)
+            failures += f
+            summary.append(f"{n} summon/spell model{'s' if n != 1 else ''}")
         for _l, img in images:
             img.close()
     print(f"done: {', '.join(summary)} exported, {failures} failed -> {args.out}")
