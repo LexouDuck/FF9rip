@@ -9,7 +9,8 @@ Usage:
     python ff9rip.py FF9.IMG -o out/ --dirs party,enemies --only 152,285
 
 Each model gets its own folder containing:
-    <name>.glb            skinned mesh, embedded textures, one animation per clip
+    <name>.gltf + .bin    skinned mesh, one animation per clip, using the PNG textures
+    <name>.glb            the same with the textures inside (preview; one per folder)
     <name>.dae            COLLADA: skinned mesh + all clips on one timeline
     <name>.obj / .mtl     static mesh in the same pose
     <name>_texNN.png      textures
@@ -584,7 +585,7 @@ def write_texture_animations(folder, base, var, geo, pretty):
 
 
 def write_model_files(folder, base, mesh, textures, anims, args, extras, bind=None):
-    """Write <base>.glb (+ .obj/.mtl, .dae, textures) for a skinned model posed in its
+    """Write <base>.gltf/.bin and .glb (+ .obj/.mtl, .dae, textures) for a skinned model posed in its
     bind clip (chosen by choose_bind_anim unless given). Returns (bind clip or None,
     primitives, ordered clips, fps string)."""
     if bind is None:
@@ -604,10 +605,14 @@ def write_model_files(folder, base, mesh, textures, anims, args, extras, bind=No
         anims = [dict(a, fps=args.fps) for a in anims]
     fps = ",".join(str(f) for f in sorted({a["fps"] for a in anims})) or "-"
     extras = dict(extras, bind_pose=bind["name"] if bind else "rest")
-    exporters.write_glb(os.path.join(folder, base + ".glb"), base, mesh, prims, textures,
-                        pose, mats, anims, extras, embed_textures=args.embed_textures)
-    if not args.embed_textures or not args.no_obj or not args.no_dae:
-        exporters.write_textures(folder, base, prims, textures)
+    # .gltf + .bin using the PNGs next to it (what goes in the upload zip), and a .glb with
+    # the textures inside (the site's in-browser preview; see prune_preview_glbs)
+    exporters.write_glb(os.path.join(folder, base + ".gltf"), base, mesh, prims, textures,
+                        pose, mats, anims, extras)
+    if not args.no_glb:
+        exporters.write_glb(os.path.join(folder, base + ".glb"), base, mesh, prims, textures,
+                            pose, mats, anims, extras, embed_textures=True)
+    exporters.write_textures(folder, base, prims, textures)
     if not args.no_obj:
         exporters.write_obj(folder, base, prims, textures)
     if not args.no_dae:
@@ -649,10 +654,10 @@ def load_scene_names():
 
 def export_static(model, folder, args):
     os.makedirs(folder, exist_ok=True)
-    static_export.write_glb(os.path.join(folder, model.name + ".glb"), model,
-                            embed_textures=args.embed_textures)
-    if not args.embed_textures or not args.no_obj or not args.no_dae:
-        static_export.write_textures(folder, model)
+    static_export.write_glb(os.path.join(folder, model.name + ".gltf"), model)
+    if not args.no_glb:
+        static_export.write_glb(os.path.join(folder, model.name + ".glb"), model, embed_textures=True)
+    static_export.write_textures(folder, model)
     if not args.no_obj:
         static_export.write_obj(folder, model)
     if not args.no_dae:
@@ -805,13 +810,24 @@ def export_spell_models(images, out, args):
     return len(groups), failures
 
 
+def prune_preview_glbs(out):
+    """The .glb files (textures inside) are only previews for The Models Resource, which
+    shows one per submission: in a folder holding several models, keep the first one
+    alphabetically and delete the others. The .gltf files keep every model."""
+    for folder, _dirs, files in os.walk(out):
+        glbs = sorted(f for f in files if f.endswith(".glb"))
+        for f in glbs[1:]:
+            os.remove(os.path.join(folder, f))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso/.bin.ecm)")
     ap.add_argument("-o", "--out", default="ff9_models", help="output folder (default: ff9_models)")
-    ap.add_argument("--embed-textures", action="store_true",
-                    help="put the textures inside the .glb files instead of referencing the .png "
-                         "files next to them (The Models Resource rejects glTF with embedded textures)")
+    ap.add_argument("--no-glb", action="store_true",
+                    help="don't write the .glb preview files (textures inside)")
+    ap.add_argument("--all-glb", action="store_true",
+                    help="keep a .glb for every model, not just the first one in each folder")
     ap.add_argument("--layout", default=LAYOUT_FILE,
                     help="output layout file (kind, id, folder, file), default output_layout.tsv; "
                          "'none' for the automatic layout")
@@ -890,6 +906,8 @@ def main():
             summary.append(f"{n} summon/spell model{'s' if n != 1 else ''}")
         for _l, img in images:
             img.close()
+    if not args.no_glb and not args.all_glb:
+        prune_preview_glbs(args.out)
     print(f"done: {', '.join(summary)} exported, {failures} failed -> {args.out}")
 
 

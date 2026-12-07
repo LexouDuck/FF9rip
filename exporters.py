@@ -1,6 +1,7 @@
 """
 Turn a parsed FF9 model (+ textures + animations) into:
-  - a skinned, animated binary glTF (.glb) with embedded PNG textures
+  - a skinned, animated glTF: .gltf + .bin using the PNG textures next to it, and a .glb
+    with the textures inside
   - a Wavefront .obj/.mtl in the same bind pose, with .png textures alongside
 """
 import io
@@ -187,6 +188,32 @@ def png_bytes(rgba):
 
 # --------------------------------------------------------------------------- glTF
 
+def save_gltf(path, gltf, data):
+    """Write a glTF: binary .glb (one file), or .gltf (JSON) with its buffer in a .bin file
+    of the same name next to it."""
+    data = bytearray(data)
+    while len(data) % 4:
+        data.append(0)
+    gltf["buffers"][0]["byteLength"] = len(data)
+    if path.endswith(".gltf"):
+        bin_name = os.path.splitext(os.path.basename(path))[0] + ".bin"
+        gltf["buffers"][0]["uri"] = bin_name
+        with open(os.path.join(os.path.dirname(path), bin_name), "wb") as f:
+            f.write(data)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(gltf, f, separators=(",", ":"))
+        return
+    gltf["buffers"][0].pop("uri", None)
+    js = json.dumps(gltf, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(data)))
+        f.write(struct.pack("<II", len(js), 0x4E4F534A))
+        f.write(js)
+        f.write(struct.pack("<II", len(data), 0x004E4942))
+        f.write(data)
+
+
 class _Buf:
     def __init__(self):
         self.data = bytearray()
@@ -222,9 +249,9 @@ UNLIT = "KHR_materials_unlit"
 
 def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=None,
               embed_textures=False):
-    """Skinned GLB. Textures are referenced as the <name>_texNN.png files written next to it
-    (write_textures), unless embed_textures: The Models Resource rejects glTF/FBX files with
-    textures inside."""
+    """Skinned glTF, as .glb or .gltf (+ .bin) by the path's extension. Textures are
+    referenced as the <name>_texNN.png files written next to it (write_textures), unless
+    embed_textures: The Models Resource rejects glTF/FBX files with textures inside."""
     buf = _Buf()
     nb = len(mesh.bones)
     # The Z-up -> Y-up turn is baked into the root bones rather than put on the parent
@@ -335,17 +362,7 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, ex
     gltf["extensionsUsed"] = [UNLIT]
     if extras:
         gltf["asset"]["extras"] = extras
-    while len(buf.data) % 4:
-        buf.data.append(0)
-    gltf["buffers"][0]["byteLength"] = len(buf.data)
-    js = json.dumps(gltf, separators=(",", ":")).encode()
-    js += b" " * (-len(js) % 4)
-    with open(path, "wb") as f:
-        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(buf.data)))
-        f.write(struct.pack("<II", len(js), 0x4E4F534A))
-        f.write(js)
-        f.write(struct.pack("<II", len(buf.data), 0x004E4942))
-        f.write(buf.data)
+    save_gltf(path, gltf, buf.data)
 
 
 # --------------------------------------------------------------------------- OBJ

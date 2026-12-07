@@ -16,7 +16,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 from PIL import Image
 
-from exporters import UNLIT, _Buf, png_bytes
+from exporters import UNLIT, _Buf, png_bytes, save_gltf
 
 BLEND_ALPHA = {"half": 0.5, "add": 0.5, "sub": 0.5, "quarter": 0.25}
 
@@ -37,8 +37,8 @@ def write_textures(folder, model):
 
 
 def write_glb(path, model, extras=None, embed_textures=False):
-    """Static GLB; textures are referenced as the PNG files write_textures writes next to it,
-    unless embed_textures."""
+    """Static glTF, as .glb or .gltf (+ .bin) by the path's extension; textures are
+    referenced as the PNG files write_textures writes next to it, unless embed_textures."""
     buf = _Buf()
     keys = sorted(model.materials, key=lambda k: model.materials[k]["name"])
     mat_index, materials, images, textures, img_of_slot = {}, [], [], [], {}
@@ -94,17 +94,7 @@ def write_glb(path, model, extras=None, embed_textures=False):
                     samplers=[dict(magFilter=9728, minFilter=9728, wrapS=33071, wrapT=33071)])
     if extras:
         gltf["asset"]["extras"] = extras
-    while len(buf.data) % 4:
-        buf.data.append(0)
-    gltf["buffers"][0]["byteLength"] = len(buf.data)
-    js = json.dumps(gltf, separators=(",", ":")).encode()
-    js += b" " * (-len(js) % 4)
-    with open(path, "wb") as f:
-        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(buf.data)))
-        f.write(struct.pack("<II", len(js), 0x4E4F534A))
-        f.write(js)
-        f.write(struct.pack("<II", len(buf.data), 0x004E4942))
-        f.write(buf.data)
+    save_gltf(path, gltf, buf.data)
 
 
 def write_obj(folder, model):
