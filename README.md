@@ -5,14 +5,19 @@ folders: one folder per model, each containing
 
 | file | contents |
 |---|---|
-| `<name>.glb` | skinned mesh, embedded PNG textures, **every animation as a separate named clip** |
+| `<name>.glb` | skinned mesh, **every animation as a separate named clip**; uses the `_texNN.png` files next to it |
 | `<name>.dae` | COLLADA 1.4.1: skinned mesh, skeleton, all animations on one timeline + `<animation_clip>` ranges |
 | `<name>.obj` / `.mtl` | static mesh in the same pose as the GLB/DAE bind pose |
-| `<name>_texNN.png` | textures (shared by the OBJ and DAE) |
+| `<name>_texNN.png` | textures (shared by the GLB, OBJ and DAE) |
 | `<name>_texNN_animA_frameFF.png` | texture animation frames (blinks, mouth flaps…): texture NN with frame FF of animation A pasted in; duplicates skipped |
 
 and a `manifest.tsv` listing every model (ID, internal code, name, triangle/texture/animation
 counts, how the animations were matched, which discs it appeared on).
+
+The GLB references its textures as the PNG files beside it rather than containing them:
+The Models Resource rejects glTF/FBX submissions with textures inside the file. Keep the
+PNGs with the GLB when moving it. `--embed-textures` puts them inside instead
+(self-contained files, e.g. for drag-and-drop viewers).
 
 It also rips the 3D **battle backgrounds** (static scenery, one folder per scene, listed in
 `battle_scenes.tsv`), and the 3D **world map** terrain with its textures; see
@@ -57,6 +62,7 @@ Options:
 
 | option | effect |
 |---|---|
+| `--embed-textures` | put the textures inside the .glb files instead of next to them |
 | `--layout FILE` | output layout file (default `output_layout.tsv`; `none` = automatic folders by directory) |
 | `--dirs LIST` | what to rip, by name or FF9.IMG directory number: `world-models` (3), `field` (4), `battle-scenes` (6), `enemies` (7), `weapons` (8), `party` (10), `world-map` (12), `summons` (13). Default: everything |
 | `--only ID,ID,...` | only these model IDs (see `model_names.tsv`); battle scenes and the world map are skipped when it's given |

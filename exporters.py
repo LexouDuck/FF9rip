@@ -220,7 +220,11 @@ class _Buf:
 UNLIT = "KHR_materials_unlit"
 
 
-def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=None):
+def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=None,
+              embed_textures=False):
+    """Skinned GLB. Textures are referenced as the <name>_texNN.png files written next to it
+    (write_textures), unless embed_textures: The Models Resource rejects glTF/FBX files with
+    textures inside."""
     buf = _Buf()
     nb = len(mesh.bones)
     # The Z-up -> Y-up turn is baked into the root bones rather than put on the parent
@@ -259,8 +263,11 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, ex
         if m in mat_index:
             continue
         if m >= 0:
-            images.append(dict(name=f"{name}_tex{m:02d}", mimeType="image/png",
-                               bufferView=buf.view(png_bytes(textures[m].rgba))))
+            if embed_textures:
+                images.append(dict(name=f"{name}_tex{m:02d}", mimeType="image/png",
+                                   bufferView=buf.view(png_bytes(textures[m].rgba))))
+            else:
+                images.append(dict(name=f"{name}_tex{m:02d}", uri=f"{name}_tex{m:02d}.png"))
             gl_textures.append(dict(sampler=0, source=len(images) - 1))
             materials.append(dict(name=f"mat{m:02d}", alphaMode="MASK", alphaCutoff=0.5,
                                   pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(gl_textures) - 1),

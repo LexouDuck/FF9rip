@@ -2,6 +2,7 @@
 """Dev tool: software-render a .glb produced by ff9rip (skinning + optional animation frame)
 to a PNG contact sheet, to check orientation, textures, winding and animation."""
 import io
+import os
 import json
 import math
 import struct
@@ -120,6 +121,9 @@ def render(path, out, anim=None, frame=0, size=320, views=(0, 90, 180), cull=Tru
     gl, b = load_glb(path)
     texs = []
     for im in gl.get("images", []):
+        if "uri" in im:   # texture file next to the .glb
+            texs.append(np.array(Image.open(os.path.join(os.path.dirname(path), im["uri"])).convert("RGBA")))
+            continue
         v = gl["bufferViews"][im["bufferView"]]
         texs.append(np.array(Image.open(io.BytesIO(b[v["byteOffset"]:v["byteOffset"] + v["byteLength"]])).convert("RGBA")))
     ai = None

@@ -605,8 +605,8 @@ def write_model_files(folder, base, mesh, textures, anims, args, extras, bind=No
     fps = ",".join(str(f) for f in sorted({a["fps"] for a in anims})) or "-"
     extras = dict(extras, bind_pose=bind["name"] if bind else "rest")
     exporters.write_glb(os.path.join(folder, base + ".glb"), base, mesh, prims, textures,
-                        pose, mats, anims, extras)
-    if not args.no_obj or not args.no_dae:
+                        pose, mats, anims, extras, embed_textures=args.embed_textures)
+    if not args.embed_textures or not args.no_obj or not args.no_dae:
         exporters.write_textures(folder, base, prims, textures)
     if not args.no_obj:
         exporters.write_obj(folder, base, prims, textures)
@@ -649,8 +649,9 @@ def load_scene_names():
 
 def export_static(model, folder, args):
     os.makedirs(folder, exist_ok=True)
-    static_export.write_glb(os.path.join(folder, model.name + ".glb"), model)
-    if not args.no_obj or not args.no_dae:
+    static_export.write_glb(os.path.join(folder, model.name + ".glb"), model,
+                            embed_textures=args.embed_textures)
+    if not args.embed_textures or not args.no_obj or not args.no_dae:
         static_export.write_textures(folder, model)
     if not args.no_obj:
         static_export.write_obj(folder, model)
@@ -808,6 +809,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso/.bin.ecm)")
     ap.add_argument("-o", "--out", default="ff9_models", help="output folder (default: ff9_models)")
+    ap.add_argument("--embed-textures", action="store_true",
+                    help="put the textures inside the .glb files instead of referencing the .png "
+                         "files next to them (The Models Resource rejects glTF with embedded textures)")
     ap.add_argument("--layout", default=LAYOUT_FILE,
                     help="output layout file (kind, id, folder, file), default output_layout.tsv; "
                          "'none' for the automatic layout")

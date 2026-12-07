@@ -36,7 +36,9 @@ def write_textures(folder, model):
             done.add(fn)
 
 
-def write_glb(path, model, extras=None):
+def write_glb(path, model, extras=None, embed_textures=False):
+    """Static GLB; textures are referenced as the PNG files write_textures writes next to it,
+    unless embed_textures."""
     buf = _Buf()
     keys = sorted(model.materials, key=lambda k: model.materials[k]["name"])
     mat_index, materials, images, textures, img_of_slot = {}, [], [], [], {}
@@ -46,8 +48,11 @@ def write_glb(path, model, extras=None):
                    pbrMetallicRoughness=dict(metallicFactor=0.0, roughnessFactor=1.0))
         if m["texture"] is not None:
             if m["slot"] not in img_of_slot:
-                images.append(dict(name=_tex_file(model, m)[:-4], mimeType="image/png",
-                                   bufferView=buf.view(png_bytes(m["texture"]))))
+                if embed_textures:
+                    images.append(dict(name=_tex_file(model, m)[:-4], mimeType="image/png",
+                                       bufferView=buf.view(png_bytes(m["texture"]))))
+                else:
+                    images.append(dict(name=_tex_file(model, m)[:-4], uri=_tex_file(model, m)))
                 textures.append(dict(sampler=0, source=len(images) - 1))
                 img_of_slot[m["slot"]] = len(textures) - 1
             mat["pbrMetallicRoughness"]["baseColorTexture"] = dict(index=img_of_slot[m["slot"]])
