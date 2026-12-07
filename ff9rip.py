@@ -10,7 +10,7 @@ Usage:
 
 Each model gets its own folder containing:
     <name>.gltf + .bin    skinned mesh, one animation per clip, using the PNG textures
-    <name>.glb            the same with the textures inside (preview; one per folder)
+    preview.glb           static, textures inside: the site's in-browser preview (one per folder)
     <name>.dae            COLLADA: skinned mesh + all clips on one timeline
     <name>.obj / .mtl     static mesh in the same pose
     <name>_texNN.png      textures
@@ -611,7 +611,7 @@ def write_model_files(folder, base, mesh, textures, anims, args, extras, bind=No
                         pose, mats, anims, extras)
     if not args.no_glb:
         exporters.write_glb(os.path.join(folder, base + ".glb"), base, mesh, prims, textures,
-                            pose, mats, anims, extras, embed_textures=True)
+                            pose, mats, anims, extras, embed_textures=True, static=True)
     exporters.write_textures(folder, base, prims, textures)
     if not args.no_obj:
         exporters.write_obj(folder, base, prims, textures)
@@ -810,12 +810,19 @@ def export_spell_models(images, out, args):
     return len(groups), failures
 
 
+PREVIEW = "preview.glb"
+
+
 def prune_preview_glbs(out):
-    """The .glb files (textures inside) are only previews for The Models Resource, which
-    shows one per submission: in a folder holding several models, keep the first one
-    alphabetically and delete the others. The .gltf files keep every model."""
+    """The .glb files (static, textures inside) are only previews for The Models Resource,
+    which shows one per submission: in each folder, the first one alphabetically becomes
+    preview.glb (like the icons, the same name in every folder) and the others are deleted.
+    The .gltf files keep every model."""
     for folder, _dirs, files in os.walk(out):
-        glbs = sorted(f for f in files if f.endswith(".glb"))
+        glbs = sorted(f for f in files if f.endswith(".glb") and f != PREVIEW)
+        if not glbs:
+            continue
+        os.replace(os.path.join(folder, glbs[0]), os.path.join(folder, PREVIEW))
         for f in glbs[1:]:
             os.remove(os.path.join(folder, f))
 
@@ -825,9 +832,9 @@ def main():
     ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso/.bin.ecm)")
     ap.add_argument("-o", "--out", default="ff9_models", help="output folder (default: ff9_models)")
     ap.add_argument("--no-glb", action="store_true",
-                    help="don't write the .glb preview files (textures inside)")
+                    help="don't write the preview.glb files")
     ap.add_argument("--all-glb", action="store_true",
-                    help="keep a .glb for every model, not just the first one in each folder")
+                    help="keep a preview <name>.glb for every model instead of one preview.glb per folder")
     ap.add_argument("--layout", default=LAYOUT_FILE,
                     help="output layout file (kind, id, folder, file), default output_layout.tsv; "
                          "'none' for the automatic layout")

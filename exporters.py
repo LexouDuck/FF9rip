@@ -248,10 +248,12 @@ UNLIT = "KHR_materials_unlit"
 
 
 def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=None,
-              embed_textures=False):
+              embed_textures=False, static=False):
     """Skinned glTF, as .glb or .gltf (+ .bin) by the path's extension. Textures are
     referenced as the <name>_texNN.png files written next to it (write_textures), unless
-    embed_textures: The Models Resource rejects glTF/FBX files with textures inside."""
+    embed_textures: The Models Resource rejects glTF/FBX files with textures inside.
+    static: just the mesh in its bind pose, without skeleton, skin or animations (the
+    preview .glb)."""
     buf = _Buf()
     nb = len(mesh.bones)
     # The Z-up -> Y-up turn is baked into the root bones rather than put on the parent
@@ -281,8 +283,10 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, ex
         else:
             nodes[joint_nodes[p]].setdefault("children", []).append(joint_nodes[b])
 
-    ibm = np.array([np.linalg.inv(m).T for m in bind_mats], np.float32)  # column-major
-    ibm_acc = buf.accessor(ibm.reshape(nb, 16), 5126, "MAT4")
+    ibm_acc = None
+    if not static:
+        ibm = np.array([np.linalg.inv(m).T for m in bind_mats], np.float32)  # column-major
+        ibm_acc = buf.accessor(ibm.reshape(nb, 16), 5126, "MAT4")
 
     images, gl_textures, materials, mat_index = [], [], [], {}
     for prm in prims:
@@ -315,9 +319,10 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, ex
         weights = np.zeros((n, 4), np.float32)
         weights[:, 0] = 1.0
         attrs = dict(POSITION=buf.accessor(prm["pos"], 5126, "VEC3", 34962, True),
-                     NORMAL=buf.accessor(prm["nrm"], 5126, "VEC3", 34962),
-                     JOINTS_0=buf.accessor(joints, 5123, "VEC4", 34962),
-                     WEIGHTS_0=buf.accessor(weights, 5126, "VEC4", 34962))
+                     NORMAL=buf.accessor(prm["nrm"], 5126, "VEC3", 34962))
+        if not static:
+            attrs.update(JOINTS_0=buf.accessor(joints, 5123, "VEC4", 34962),
+                         WEIGHTS_0=buf.accessor(weights, 5126, "VEC4", 34962))
         if prm["material"] >= 0:
             attrs["TEXCOORD_0"] = buf.accessor(prm["uv"], 5126, "VEC2", 34962)
         primitives.append(dict(attributes=attrs, material=mat_index[prm["material"]],
@@ -327,7 +332,7 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, ex
     mesh_node = len(nodes) - 1
 
     gl_anims = []
-    for a in anims:
+    for a in ([] if static else anims):
         times, t, q = clip_keys(mesh, a["anim"], a["fps"])
         for b in roots:
             t[:, b], q[:, b] = to_yup(b, t[:, b], q[:, b])
@@ -359,6 +364,9 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, ex
                     samplers=[dict(magFilter=9728, minFilter=9728, wrapS=10497, wrapT=10497)])
     if gl_anims:
         gltf["animations"] = gl_anims
+    if static:
+        gltf.pop("skins")
+        gltf.update(nodes=[dict(name=name, mesh=0)], scenes=[dict(name=name, nodes=[0])])
     gltf["extensionsUsed"] = [UNLIT]
     if extras:
         gltf["asset"]["extras"] = extras
