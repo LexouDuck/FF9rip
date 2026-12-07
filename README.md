@@ -97,7 +97,12 @@ different models in the same category (e.g. two `SouthGate_Worker` models), each
 folders gets the ID as a suffix (`SouthGate_Worker_0189`). If the same model turns up with
 genuinely different geometry or textures, the extra versions get `_v2`, `_v3`…
 
-Units: 1 FF9 unit = 1/256 m, so Zidane is ~1.7 m tall. GLB/OBJ/DAE are Y-up.
+Units: 1 FF9 unit = 1/256 m, so Zidane is ~1.7 m tall. GLB/OBJ/DAE are Y-up. In the GLB and
+DAE the Z-up to Y-up turn is part of the root bones, not of a parent node, so in Blender the
+armature object imports unrotated and every clip starts exactly at the rest pose. To move or
+rotate a model in Blender, transform the armature (the mesh's parent). Moving the mesh
+object on its own works only while the bones are at rest (frame 0): in any other pose
+Blender re-deforms the moved mesh with the posed bones.
 
 ## Why the "idle pose" and not a T-pose
 

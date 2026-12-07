@@ -223,12 +223,26 @@ UNLIT = "KHR_materials_unlit"
 def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=None):
     buf = _Buf()
     nb = len(mesh.bones)
-    nodes = [dict(name=name, rotation=list(Q_YUP[[1, 2, 3, 0]]), children=[])]
+    # The Z-up -> Y-up turn is baked into the root bones rather than put on the parent
+    # node: Blender's importer turns a rotated non-joint parent into the armature object
+    # and then misreads the root bone's animation against it (the clip no longer starts at
+    # the rest pose, so moving the mesh apart from the armature warps it).
+    roots = {b for b, (_l, p) in enumerate(mesh.bones) if b == 0 or p == b or p >= nb}
+
+    def to_yup(b, t, q):
+        """Local translation (..., 3) and rotation (..., 4 as w,x,y,z) of bone b, with the
+        Y-up turn applied if b is a root bone."""
+        if b not in roots:
+            return t, q
+        return t @ YUP[:3, :3].T, qmul(np.broadcast_to(Q_YUP, np.shape(q)), q)
+
+    nodes = [dict(name=name, children=[])]
     joint_nodes = []
     for b in range(nb):
+        t, q = to_yup(b, np.asarray(bind_pose.t[b], float), np.asarray(bind_pose.q[b], float))
         nodes.append(dict(name=f"bone_{b:02d}",
-                          translation=[float(x) for x in bind_pose.t[b]],
-                          rotation=[float(x) for x in bind_pose.q[b][[1, 2, 3, 0]]]))
+                          translation=[float(x) for x in t],
+                          rotation=[float(x) for x in q[[1, 2, 3, 0]]]))
         joint_nodes.append(len(nodes) - 1)
     for b, (_l, p) in enumerate(mesh.bones):
         if b == 0 or p == b or p >= nb:
@@ -281,6 +295,8 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, ex
     gl_anims = []
     for a in anims:
         times, t, q = clip_keys(mesh, a["anim"], a["fps"])
+        for b in roots:
+            t[:, b], q[:, b] = to_yup(b, t[:, b], q[:, b])
         tin = buf.accessor(times.astype(np.float32), 5126, "SCALAR", None, True)
         samplers, channels = [], []
         out = buf.accessor(t[:, 0].astype(np.float32), 5126, "VEC3")
