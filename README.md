@@ -57,6 +57,7 @@ Options:
 
 | option | effect |
 |---|---|
+| `--layout FILE` | output layout file (default `output_layout.tsv`; `none` = automatic folders by directory) |
 | `--dirs LIST` | what to rip, by name or FF9.IMG directory number: `world-models` (3), `field` (4), `battle-scenes` (6), `enemies` (7), `weapons` (8), `party` (10), `world-map` (12), `summons` (13). Default: everything |
 | `--only ID,ID,...` | only these model IDs (see `model_names.tsv`); battle scenes and the world map are skipped when it's given |
 | `--no-dae`, `--no-obj` | skip those formats (DAE is ~75% of the output size) |
@@ -70,32 +71,40 @@ Disc 1 takes about a minute and produces 446 models (~490 MB, mostly DAE).
 
 ```
 ff9_models/
-  manifest.tsv
-  PARTY_BATTLE/ZidaneA/0285_Battle_ZidaneA.{glb,dae,obj,mtl} + _tex00.png, _tex01.png
-  PARTY_BATTLE/Vivi_Trance/0584_Battle_TranceVivi...
+  manifest.tsv  battle_scenes.tsv  world_map.tsv  summons.tsv
+  PARTY_BATTLE/Zidane/0285_Battle_ZidaneA.{glb,dae,obj,mtl} + _tex00.png, _tex01.png
+  PARTY_BATTLE/Zidane/5414_Battle_ZidaneB...
   PARTY_FIELD/Zidane/0098_Zidane...
+  BOSS/Antlion/0350_Enemy_Antlion...  + 0442_Antlion... (its field version)
   ENEMY/Goblin/0152_Enemy_Goblin...
+  NPC/Human_Man/0101_ManC...  0111_ManA...  0183_ManB...
+  OBJECT/Chest/0075_ChestA...
   WEAPON/Hammer/0037_Weapon_Hammer...
-  FIELD/Grandma/0010_Grandma...
-  WORLD/World_Zidane/0310_World_Zidane...
-  battle_scenes.tsv
-  BG_BATTLE/Alexandria_Castle_Queen_s_Chamber/007_Alexandria_Castle_Queen_s_Chamber.{glb,dae,obj,mtl} + _tex00.png ...
-  world_map.tsv
-  WORLDMAP/World_Map/1021_World_Map.{glb,dae,obj,mtl} + 1021_World_Map_alternate_blocks.* + textures
-  summons.tsv
-  SUMMON/Shiva/038_Shiva.{glb,dae,obj,mtl} + _tex00.png ...
-  SPELL/Death/431_Death...
+  WORLD/WorldMap/1021_World_Map.* + 1021_World_Map_alternate_blocks.*
+  SUMMON/Carbuncle/177_Carbuncle-Ruby...  493_Carbuncle-Pearl...
+  BG_BATTLE/Alexandria_Castle_Queen_s_Chamber/007_Alexandria_Castle_Queen_s_Chamber...
+  UNUSED/Enemy_DummyA/0007_Enemy_DummyA...
 ```
 
-Folders are named after the model, without the prefix their category already says
-(`ENEMY/Goblin`, `WEAPON/Hammer`, `PARTY_BATTLE/ZidaneA`; Trance forms become
-`PARTY_BATTLE/ZidaneA_Trance`). The party directory holds both the battle models
-(`PARTY_BATTLE`) and the party members' field models (`PARTY_FIELD`). The files inside keep
-the full name with the model's ID as a prefix (`0152_Enemy_Goblin.glb`). The ID is the game's own model number (the one Hades
-Workshop and Memoria use), not a position in the archive. If one name belongs to several
-different models in the same category (e.g. two `SouthGate_Worker` models), each of those
-folders gets the ID as a suffix (`SouthGate_Worker_0189`). If the same model turns up with
-genuinely different geometry or textures, the extra versions get `_v2`, `_v3`…
+Where everything goes is set by `output_layout.tsv`: one row per exported item, with its
+kind (`model`, `scene` for battle backgrounds, `spell` for summons and other spell models,
+`worldmap`), its game ID, the folder (any path under the output directory) and the file
+name. Models that are texture swaps of each other, or the same character with other
+animations (an enemy and its field version), share a folder. The layout was sorted by
+hand for all four discs. To change it, edit the file; `--layout other.tsv` uses another
+file, and `--layout none` the automatic layout (folders by archive directory: `FIELD`,
+`WORLD`, `ENEMY`…). Anything the file doesn't list goes where the automatic layout puts it
+(on disc 1 that is only `WORLD/World_Chocobo_Garden`).
+
+File names start with the game's own ID (the model number Hades Workshop and Memoria use,
+the battle background or spell animation number), which keeps them unique and traceable;
+the rest is the model's name, which the layout file can change (e.g. `0255_Fabryce`, the
+French name, is written as `0255_Catoblepas`). Textures, `.obj`/`.dae` and texture-animation
+frames take the same name. If the same model turns up with genuinely different geometry or
+textures, the extra versions get `_v2`, `_v3`… on the file name.
+
+A model stored in several archive directories (Marcus, Baku, Blank and Cinna are in both
+the world and the field directories) is exported once, with the clips of all its copies.
 
 Units: 1 FF9 unit = 1/256 m, so Zidane is ~1.7 m tall. GLB/OBJ/DAE are Y-up. In the GLB and
 DAE the Z-up to Y-up turn is part of the root bones, not of a parent node, so in Blender the
@@ -313,6 +322,7 @@ PNGs written. Battle backgrounds and the world map have texture animations of th
 | `model_names.tsv` | 710 model IDs → internal code + readable name |
 | `animation_names.tsv` | 14,111 animation IDs → internal names |
 | `battle_scene_names.tsv` | 178 battle scene IDs → code + readable name |
+| `output_layout.tsv` | output folder and file name of every model, battle background, summon and the world map |
 | `summon.py` | summon / spell models: directory 13 file table, spell file chunks, model + textures + animations |
 | `spell_animation_names.tsv` | spell animation numbers → names (Hades Workshop) |
 | `animation_labels.tsv` | animation name → Hades Workshop label, appended to numbered clips |
