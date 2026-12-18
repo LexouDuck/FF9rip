@@ -64,19 +64,19 @@ Options:
 
 | option | effect |
 |---|---|
+| `--list` | list what would be ripped (folder and file, internal name), write nothing and stop |
+| `--dump files` | instead of ripping, copy every file of each disc image (FF9.IMG included) to `<out>/_dump/files/discN/` |
+| `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF, see `--blender`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
+| `--fps N` | play every clip at N frames per second (default: per clip, the game's rate, see "Animation timing") |
+| `--no-bones` | no skeletons: the meshes are written frozen in their bind pose (see `--rest-pose`), without joints or animations |
+| `--no-anims` | no animations (the models rest in their raw rest pose, as with `--rest-pose`); the texture animations stay |
+| `--blender PATH` | the Blender program that makes the `.blend` files of `--formats blend` (default: `$BLENDER`, `blender` on the PATH, or the usual install folders) |
+| `--tmp DIR` | folder for temporary files (FF9.IMG copied out of each disc image, decoded `.ecm` images: ~700 MB per disc; default: the system's temporary folder) |
+| `-v`, `--verbose` | print more: what is being done, details, and a traceback for each model that fails |
 | `--layout FILE` | output layout file (default `output_layout.tsv`; `none` = automatic folders by directory) |
 | `--dirs LIST` | what to rip, by name or FF9.IMG directory number: `world-models` (3), `field` (4), `battle-scenes` (6), `enemies` (7), `weapons` (8), `party` (10), `world-map` (12), `summons` (13). Default: everything |
 | `--only ID,ID,...` | only these model IDs (see `model_names.tsv`); battle scenes and the world map are skipped when it's given |
-| `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF, see `--blender`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
-| `--blender PATH` | the Blender program that makes the `.blend` files of `--formats blend` (default: `$BLENDER`, `blender` on the PATH, or the usual install folders) |
-| `--tmp DIR` | folder for temporary files (FF9.IMG copied out of each disc image, decoded `.ecm` images: ~700 MB per disc; default: the system's temporary folder) |
-| `--no-anims` | no animations (the models rest in their raw rest pose, as with `--rest-pose`); the texture animations stay |
 | `--rest-pose` | use the raw rest pose instead of the idle pose (see below) |
-| `--dump files` | instead of ripping, copy every file of each disc image (FF9.IMG included) to `<out>/_dump/files/discN/` |
-| `--list` | list what would be ripped (folder and file, internal name), write nothing and stop |
-| `-v`, `--verbose` | print more: what is being done, details, and a traceback for each model that fails |
-| `--no-bones` | no skeletons: the meshes are written frozen in their bind pose (see `--rest-pose`), without joints or animations |
-| `--fps N` | play every clip at N frames per second (default: per clip, the game's rate, see "Animation timing") |
 
 Disc 1 takes about a minute and produces 446 models (~490 MB, mostly DAE).
 

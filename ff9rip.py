@@ -840,6 +840,7 @@ def main():
     cli.add_verbose(ap)
     cli.add_blender(ap)
     cli.add_tmp(ap, "FF9.IMG copied out of each disc image, decoded .ecm images: ~700 MB per disc")
+    cli.sort_help(ap, "ff9rip")
     args = ap.parse_args()
     args.log = Log(verbose=args.verbose)
     args.blends = BlendJobs(args.blender, args.tmp, args.log.info)
