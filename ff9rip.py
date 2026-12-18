@@ -829,6 +829,7 @@ def main():
                     help="comma-separated model IDs to rip (see model_names.tsv); when given, battle "
                          "scenes and the world map are skipped (default: all)")
     cli.add_fps(ap, "the game's, from the clip's name: battle 15, field 30, world map 20")
+    cli.add_no_bones(ap, "the bind pose, see --rest-pose")
     cli.add_formats(ap)
     ap.add_argument("--no-anim", action="store_true", help="skip animations")
     ap.add_argument("--rest-pose", action="store_true",
