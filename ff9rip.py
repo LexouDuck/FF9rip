@@ -7,6 +7,7 @@ Usage:
     python ff9rip.py "Disc 1.bin.ecm" "Disc 2.bin.ecm" ... -o out/
     python ff9rip.py FF9.IMG -o out/ --dirs world-map            (just the world map)
     python ff9rip.py FF9.IMG -o out/ --dirs party,enemies --only 152,285
+    python ff9rip.py FF9.IMG --list                               (what would be ripped)
 
 Each model gets its own folder containing:
     <name>.gltf + .bin    skinned mesh, one animation per clip, using the PNG textures
@@ -602,6 +603,9 @@ def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, locati
     geo, pretty = model_names.get(mid, (None, None))
     base = f"{mid:04d}_{safe(pretty)}" if pretty else f"{mid:04d}_{DIRECTORY_NAMES.get(d, 'dir' + str(d))}_model"
     rel, base = place("model", mid, f"{top}/{folder_name}", base, vno)
+    if args.list:
+        args.log.listed(f"{rel}/{base}", geo or f"dir{d:02d}/{mid:04d}")
+        return None
     folder = os.path.join(outdir, rel)
     os.makedirs(folder, exist_ok=True)
 
@@ -673,6 +677,9 @@ def export_battle_scenes(images, out, args):
         code, pretty = names.get(sid, (f"B{sid:03d}", None))
         base = f"{sid:03d}_{safe(pretty)}" if pretty else f"{sid:03d}_battle_scene"
         rel, base = place("scene", sid, f"{SCENES_FOLDER}/{fnames[('battle_scene', sid)]}", base, vno)
+        if args.list:
+            args.log.listed(f"{rel}/{base}", code)
+            continue
         try:
             _sid, model = battlescene.build_scene(s["img"], s["blk"], sid, base)
             folder = os.path.join(out, rel)
@@ -689,7 +696,8 @@ def export_battle_scenes(images, out, args):
             args.log.fail(f"battle scene {sid}", e)
             if os.environ.get("FF9RIP_DEBUG"):
                 traceback.print_exc()
-    write_tsv(os.path.join(out, "battle_scenes.tsv"), rows)
+    if not args.list:
+        write_tsv(os.path.join(out, "battle_scenes.tsv"), rows)
     return len(rows), failures
 
 
@@ -722,6 +730,11 @@ def export_world_map(images, out, args):
         folder_name, main_base = place("worldmap", s["fid"], f"{WORLD_MAP_FOLDER}/World_Map",
                                        f"{s['fid']}_World_Map", vno)
         folder = os.path.join(out, folder_name)
+        if args.list:
+            for layer, suffix in ((0, ""), (1, "_alternate_blocks")):
+                args.log.listed(f"{folder_name}/{main_base}{suffix}",
+                                f"world map file {s['fid']}" + (" (alternate blocks)" if layer else ""))
+            continue
         try:
             vram = worldmap.world_vram(s["img"])
             landmarks = worldmap.assign_landmark_packs(s["img"], s["addr"], s["size"])
@@ -743,7 +756,8 @@ def export_world_map(images, out, args):
             args.log.fail("world map", e)
             if os.environ.get("FF9RIP_DEBUG"):
                 traceback.print_exc()
-    write_tsv(os.path.join(out, "world_map.tsv"), rows)
+    if not args.list:
+        write_tsv(os.path.join(out, "world_map.tsv"), rows)
     return len(found), failures
 
 
@@ -764,6 +778,9 @@ def export_spell_models(images, out, args):
     rows, failures = [], 0
     for g, (top, _i, _n, _f, _w) in zip(groups, items):
         rel, base = place("spell", g["id"], f"{top}/{fnames[(top, g['id'])]}", f"{g['id']:03d}_{safe(g['name'])}")
+        if args.list:
+            args.log.listed(f"{rel}/{base}", "spell " + ",".join(map(str, g["spells"])))
+            continue
         folder = os.path.join(out, rel)
         try:
             os.makedirs(folder, exist_ok=True)
@@ -786,7 +803,8 @@ def export_spell_models(images, out, args):
             args.log.fail(rel, e)
             if os.environ.get("FF9RIP_DEBUG"):
                 traceback.print_exc()
-    write_tsv(os.path.join(out, "summons.tsv"), rows)
+    if not args.list:
+        write_tsv(os.path.join(out, "summons.tsv"), rows)
     return len(groups), failures
 
 
@@ -827,6 +845,7 @@ def main():
     ap.add_argument("--rest-pose", action="store_true",
                     help="use the raw rest pose instead of the first frame of an idle animation")
     cli.add_dump(ap, DUMPS)
+    cli.add_list(ap)
     args = ap.parse_args()
     args.log = Log()
     args.blends = BlendJobs(log=args.log.info)
@@ -836,7 +855,8 @@ def main():
     dirs = parse_dirs(args.dirs)
     only = {int(x) for x in args.only.split(",") if x.strip()}
     model_names, anim_names = load_names()
-    os.makedirs(args.out, exist_ok=True)
+    if not args.list:
+        os.makedirs(args.out, exist_ok=True)
 
     dumps = cli.dump_kinds(args, DUMPS)
     with tempfile.TemporaryDirectory(prefix="ff9rip_") as tmp:
@@ -861,20 +881,22 @@ def main():
             items.append((top, g.model_id, name, f"{DIRECTORY_NAMES.get(g.directory, 'dir')}_model", 4))
         fnames = folder_names(items)
         for grp in groups:
-            anims, tier = ([], 0) if args.no_anim else gather_animations(grp, model_names, anim_names, skeleton_by_geo)
+            anims, tier = ([], 0) if args.no_anim or args.list else gather_animations(grp, model_names, anim_names,
+                                                                                      skeleton_by_geo)
             for vno, var in enumerate(grp.variants.values()):
                 i += 1
                 try:
                     top = tops[grp.directory, grp.model_id]
                     row = export_variant(grp, var, vno, anims, tier, args.out, model_names, args,
                                          (top, fnames[(top, grp.model_id)]))
-                    rows.append(row)
+                    if row:
+                        rows.append(row)
                 except Exception as e:  # keep going on bad models
                     failures += 1
                     args.log.fail(f"dir {grp.directory} model {grp.model_id}", e)
                     if os.environ.get("FF9RIP_DEBUG"):
                         traceback.print_exc()
-        if groups:
+        if groups and not args.list:
             write_tsv(os.path.join(args.out, "manifest.tsv"), rows)
         summary = [f"{len(rows)} models"]
         if 6 in dirs and not only:
@@ -892,6 +914,9 @@ def main():
         for _l, img in images:
             img.close()
     args.log.warnings += args.blends.run()
+    if args.list:
+        args.log.listed_done()
+        return
     args.log.info(f"exported: {', '.join(summary)}")
     args.log.done(args.out)
 

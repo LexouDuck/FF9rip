@@ -71,6 +71,7 @@ Options:
 | `--no-anim` | skip animations |
 | `--rest-pose` | use the raw rest pose instead of the idle pose (see below) |
 | `--dump files` | instead of ripping, copy every file of each disc image (FF9.IMG included) to `<out>/_dump/files/discN/` |
+| `--list` | list what would be ripped (folder and file, internal name), write nothing and stop |
 | `--fps N` | override every clip's frame rate (default: per clip, see "Animation timing") |
 
 Disc 1 takes about a minute and produces 446 models (~490 MB, mostly DAE).
