@@ -42,6 +42,7 @@ import numpy as np  # noqa: E402
 import static_export  # noqa: E402
 from riplib import discimage  # noqa: E402
 from riplib import export as riplib_export  # noqa: E402
+from riplib.log import Log  # noqa: E402
 
 MODEL_DIRS = (3, 4, 7, 8, 10)
 # names accepted by --dirs, besides the directory numbers
@@ -594,7 +595,7 @@ def write_model_files(folder, base, mesh, textures, anims, args, extras, bind=No
     model = exporters.to_model(base, mesh, prims, textures, pose, mats, anims, extras)
     write_formats(folder, model, args, exporters.to_model(base, mesh, prims, textures, pose, mats, [], extras,
                                                           static=True))
-    return bind, prims, anims, fps
+    return bind, prims, anims, fps, model
 
 
 def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, location):
@@ -607,10 +608,13 @@ def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, locati
     os.makedirs(folder, exist_ok=True)
 
     mesh, textures = var.mesh, var.textures
-    bind, prims, anims, fps = write_model_files(
+    bind, prims, anims, fps, model = write_model_files(
         folder, base, mesh, textures, anims, args,
         dict(model_id=mid, geo_code=geo, name=pretty, directory=d))
     tex_anims, tex_frames = write_texture_animations(folder, base, var, geo, pretty)
+    stats = dict(model.stats(), tex_anims=tex_anims)
+    args.log.model(f"{os.path.relpath(folder, outdir).replace(os.sep, '/')}/{base}",
+                   geo or f"dir{d:02d}/{mid:04d}", stats)
     return dict(folder=os.path.relpath(folder, outdir).replace(os.sep, "/"), model_id=mid,
                 geo_code=geo or "", name=pretty or "", directory=d,
                 category=DIRECTORY_NAMES.get(d, ""), variant=vno + 1, bones=len(mesh.bones),
@@ -640,7 +644,9 @@ def write_formats(folder, model, args, preview=None):
 
 def export_static(model, folder, args):
     os.makedirs(folder, exist_ok=True)
-    write_formats(folder, static_export.to_model(model), args)
+    out = static_export.to_model(model)
+    write_formats(folder, out, args)
+    return out
 
 
 def export_battle_scenes(images, out, args):
@@ -661,7 +667,7 @@ def export_battle_scenes(images, out, args):
                 continue
             seen[key] = dict(sid=sid, img=img, blk=blk, sources={label})
             found.append(key)
-    print(f"{len(found)} battle scenes to export", flush=True)
+    args.log.info(f"{len(found)} battle scenes to export")
     fnames = folder_names([("battle_scene", seen[k]["sid"], names.get(seen[k]["sid"], (None, None))[1],
                             "battle_scene", 3) for k in found])
     variants = {}
@@ -676,17 +682,17 @@ def export_battle_scenes(images, out, args):
         try:
             _sid, model = battlescene.build_scene(s["img"], s["blk"], sid, base)
             folder = os.path.join(out, rel)
-            export_static(model, folder, args)
+            written = export_static(model, folder, args)
             tris = sum(len(p["tris"]) for _o, ps in model.objects for p in ps)
+            args.log.model(f"{rel}/{base}", code, written)
             rows.append(dict(folder=rel, scene_id=sid, code=code, name=pretty or "",
                              objects=len(model.objects), triangles=tris,
                              textures=len({m["slot"] for m in model.materials.values() if m["texture"] is not None}),
                              semi_transparent_materials=sum(1 for m in model.materials.values() if m["blend"]),
                              sources=",".join(sorted(s["sources"]))))
-            print(f"  [{i}/{len(found)}] {rel}/{base}: {tris} tris, {len(model.objects)} objects", flush=True)
         except Exception as e:
             failures += 1
-            print(f"  [{i}/{len(found)}] battle scene {sid}: FAILED ({e})", flush=True)
+            args.log.fail(f"battle scene {sid}", e)
             if os.environ.get("FF9RIP_DEBUG"):
                 traceback.print_exc()
     write_tsv(os.path.join(out, "battle_scenes.tsv"), rows)
@@ -727,19 +733,20 @@ def export_world_map(images, out, args):
             landmarks = worldmap.assign_landmark_packs(s["img"], s["addr"], s["size"])
             for layer, suffix in ((0, ""), (1, "_alternate_blocks")):
                 base = main_base + suffix
-                print(f"  {folder_name}/{base}: building ...", flush=True)
+                args.log.debug(f"  {folder_name}/{base}: building ...")
                 model = worldmap.build_world(s["img"], s["addr"], vram, layer, base, landmarks)
-                export_static(model, folder, args)
+                written = export_static(model, folder, args)
+                args.log.model(f"{folder_name}/{base}", f"world map file {s['fid']}" + (" (alternate blocks)" if layer else ""),
+                               written)
                 tris = sum(len(p["tris"]) for _o, ps in model.objects for p in ps)
                 cells = sorted({o.split("_")[1] + "_" + o.split("_")[2] for o, _p in model.objects})
                 rows.append(dict(folder=folder_name, file=base, layer=["main", "alternate"][layer],
                                  cells=len(cells), objects=len(model.objects), triangles=tris,
                                  textures=sum(1 for m in model.materials.values() if m["texture"] is not None),
                                  sources=",".join(sorted(s["sources"]))))
-                print(f"  {folder_name}/{base}: {tris} tris, {len(cells)} cells", flush=True)
         except Exception as e:
             failures += 1
-            print(f"  world map: FAILED ({e})", flush=True)
+            args.log.fail("world map", e)
             if os.environ.get("FF9RIP_DEBUG"):
                 traceback.print_exc()
     write_tsv(os.path.join(out, "world_map.tsv"), rows)
@@ -768,7 +775,7 @@ def export_spell_models(images, out, args):
             os.makedirs(folder, exist_ok=True)
             anims = [] if args.no_anim else [
                 dict(anim=a, code=clip, name=clip, fps=KIND_FPS["B"]) for clip, a in g["clips"]]
-            bind, prims, anims, fps = write_model_files(
+            bind, prims, anims, fps, model = write_model_files(
                 folder, base, g["mesh"], g["textures"], anims, args,
                 dict(spell_animations=g["spells"], name=g["name"]),
                 bind=anims[summon.bind_clip(g)] if anims else None)
@@ -779,10 +786,10 @@ def export_spell_models(images, out, args):
                              animations=len(anims), bind_pose=bind["name"] if bind else "rest",
                              fps=fps, sources=",".join(sorted(set().union(
                                  *(sources.get(s, set()) for s in g["spells"]))))))
-            print(f"  {rel}/{base}: {rows[-1]['triangles']} tris, {len(anims)} clips", flush=True)
+            args.log.model(f"{rel}/{base}", "spell " + ",".join(map(str, g["spells"])), model)
         except Exception as e:
             failures += 1
-            print(f"  {rel}: FAILED ({e})", flush=True)
+            args.log.fail(rel, e)
             if os.environ.get("FF9RIP_DEBUG"):
                 traceback.print_exc()
     write_tsv(os.path.join(out, "summons.tsv"), rows)
@@ -833,6 +840,7 @@ def main():
     ap.add_argument("--rest-pose", action="store_true",
                     help="use the raw rest pose instead of the first frame of an idle animation")
     args = ap.parse_args()
+    args.log = Log()
     global LAYOUT
     LAYOUT = load_layout(args.layout)
 
@@ -844,14 +852,14 @@ def main():
     with tempfile.TemporaryDirectory(prefix="ff9rip_") as tmp:
         images = []
         for i, path in enumerate(args.inputs):
-            print(f"opening {path}", flush=True)
+            args.log.info(f"opening {path}")
             img = open_game(path, tmp)
             images.append((f"disc{i + 1}" if len(args.inputs) > 1 else os.path.basename(path), img))
 
         groups = collect(images, [d for d in dirs if d in MODEL_DIRS], only)
         skeleton_by_geo = {model_names[g.model_id][0]: g.skeleton for g in groups if g.model_id in model_names}
         total = sum(len(g.variants) for g in groups)
-        print(f"{len(groups)} models ({total} incl. texture variants) to export", flush=True)
+        args.log.info(f"{len(groups)} models ({total} incl. texture variants) to export")
         rows, failures, i = [], 0, 0
         tops, items = {}, []
         for g in groups:
@@ -868,11 +876,9 @@ def main():
                     row = export_variant(grp, var, vno, anims, tier, args.out, model_names, args,
                                          (top, fnames[(top, grp.model_id)]))
                     rows.append(row)
-                    print(f"  [{i}/{total}] {row['folder']}: {row['triangles']} tris, {row['textures']} tex, "
-                          f"{row['animations']} anims ({row['anim_match']})", flush=True)
                 except Exception as e:  # keep going on bad models
                     failures += 1
-                    print(f"  [{i}/{total}] dir {grp.directory} model {grp.model_id}: FAILED ({e})", flush=True)
+                    args.log.fail(f"dir {grp.directory} model {grp.model_id}", e)
                     if os.environ.get("FF9RIP_DEBUG"):
                         traceback.print_exc()
         if groups:
@@ -894,7 +900,8 @@ def main():
             img.close()
     if not args.no_glb and not args.all_glb:
         prune_preview_glbs(args.out)
-    print(f"done: {', '.join(summary)} exported, {failures} failed -> {args.out}")
+    args.log.info(f"exported: {', '.join(summary)}")
+    args.log.done(args.out)
 
 
 if __name__ == "__main__":
