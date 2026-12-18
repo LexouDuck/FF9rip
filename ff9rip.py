@@ -10,7 +10,6 @@ Usage:
 
 Each model gets its own folder containing:
     <name>.gltf + .bin    skinned mesh, one animation per clip, using the PNG textures
-    preview.glb           static, textures inside: the site's in-browser preview (one per folder)
     <name>.glb, .dae, .obj/.mtl, .blend   with --formats (COLLADA: all clips on one timeline;
                           OBJ: static mesh in the same pose; .blend: made by Blender)
     <name>_texNN.png      textures
@@ -592,11 +591,8 @@ def write_model_files(folder, base, mesh, textures, anims, args, extras, bind=No
         anims = [dict(a, fps=args.fps) for a in anims]
     fps = ",".join(str(f) for f in sorted({a["fps"] for a in anims})) or "-"
     extras = dict(extras, bind_pose=bind["name"] if bind else "rest")
-    # .gltf + .bin using the PNGs next to it (what goes in the upload zip), and a .glb with
-    # the textures inside (the site's in-browser preview; see prune_preview_glbs)
     model = exporters.to_model(base, mesh, prims, textures, pose, mats, anims, extras)
-    write_formats(folder, model, args, exporters.to_model(base, mesh, prims, textures, pose, mats, [], extras,
-                                                          static=True))
+    write_formats(folder, model, args)
     return bind, prims, anims, fps, model
 
 
@@ -635,12 +631,9 @@ def load_scene_names():
     return {int(r["id"]): (r["code"], r["name"]) for r in read_tsv(p)} if os.path.exists(p) else {}
 
 
-def write_formats(folder, model, args, preview=None):
-    """The files --formats asks for, and the textures, of a riplib model, and its preview
-    <name>_preview.glb (static, textures inside: `preview`, else the model itself)."""
+def write_formats(folder, model, args):
+    """The files --formats asks for, and the textures, of a riplib model."""
     riplib_export.write_model(folder, model, cli.formats(args), blend=args.blends)
-    if not args.no_glb:
-        riplib_export.write_glb(folder, preview or model, embed_textures=True, name=model.name + PREVIEW_SUFFIX)
 
 
 def export_static(model, folder, args):
@@ -797,24 +790,6 @@ def export_spell_models(images, out, args):
     return len(groups), failures
 
 
-PREVIEW = "preview.glb"
-PREVIEW_SUFFIX = "_preview"            # <name>_preview.glb: <name>.glb is --formats glb's
-
-
-def prune_preview_glbs(out):
-    """The preview .glb files (static, textures inside) are only for The Models Resource,
-    which shows one per submission: in each folder, the first one alphabetically becomes
-    preview.glb (like the icons, the same name in every folder) and the others are deleted.
-    The .gltf files keep every model."""
-    for folder, _dirs, files in os.walk(out):
-        glbs = sorted(f for f in files if f.endswith(PREVIEW_SUFFIX + ".glb"))
-        if not glbs:
-            continue
-        os.replace(os.path.join(folder, glbs[0]), os.path.join(folder, PREVIEW))
-        for f in glbs[1:]:
-            os.remove(os.path.join(folder, f))
-
-
 DUMPS = {"files": "the files of each disc image, FF9.IMG included"}
 
 
@@ -834,10 +809,6 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso/.bin.ecm)")
     ap.add_argument("-o", "--out", default="ff9_models", help="output folder (default: ff9_models)")
-    ap.add_argument("--no-glb", action="store_true",
-                    help="don't write the preview.glb files")
-    ap.add_argument("--all-glb", action="store_true",
-                    help="keep a preview <name>_preview.glb for every model instead of one preview.glb per folder")
     ap.add_argument("--layout", default=LAYOUT_FILE,
                     help="output layout file (kind, id, folder, file), default output_layout.tsv; "
                          "'none' for the automatic layout")
@@ -921,8 +892,6 @@ def main():
         for _l, img in images:
             img.close()
     args.log.warnings += args.blends.run()
-    if not args.no_glb and not args.all_glb:
-        prune_preview_glbs(args.out)
     args.log.info(f"exported: {', '.join(summary)}")
     args.log.done(args.out)
 

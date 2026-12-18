@@ -1,8 +1,7 @@
 """
 Turn a parsed FF9 model (+ textures + animations) into a riplib.model.Model (to_model), which
 riplib.export writes as a skinned, animated glTF (.gltf + .bin using the PNG textures next to
-it), a static .glb preview with the textures inside, COLLADA and Wavefront OBJ in the same
-bind pose.
+it), COLLADA and Wavefront OBJ in the same bind pose.
 """
 import math
 
@@ -178,12 +177,11 @@ def build_geometry(mesh, textures, bind_mats):
 
 # --------------------------------------------------------------------------- riplib model
 
-def to_model(name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=None, static=False):
+def to_model(name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=None):
     """The riplib.model.Model of a skinned model posed in bind_pose (riplib.export writes it
     as .gltf, .dae, .obj). Textures are the <name>_texNN.png files. The PS1 renders these models
     without lighting: textures are shown as-is (every polygon's colour is the neutral
-    128,128,128 that leaves the texture unchanged), so materials are unlit. static: just the
-    mesh in its bind pose, without skeleton, skin or animations (the preview .glb)."""
+    128,128,128 that leaves the texture unchanged), so materials are unlit."""
     m = rm.Model(name, source="Final Fantasy IX (PS1)", generator="ff9rip", extras=extras)
     nb = len(mesh.bones)
     # The Z-up -> Y-up turn is baked into the root bones rather than put on the parent
@@ -205,11 +203,9 @@ def to_model(name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=No
         ts.append(t)
         qs.append(q[[1, 2, 3, 0]])
     parents = [-1 if b in roots else p for b, (_l, p) in enumerate(mesh.bones)]
-    skin = None
-    if not static:
-        skin = m.add_skeleton([f"bone_{b:02d}" for b in range(nb)], parents, ts, qs,
-                              inverse_bind=[np.linalg.inv(w) for w in bind_mats])
-        skin.skeleton = skin.joints[0]
+    skin = m.add_skeleton([f"bone_{b:02d}" for b in range(nb)], parents, ts, qs,
+                          inverse_bind=[np.linalg.inv(w) for w in bind_mats])
+    skin.skeleton = skin.joints[0]
     mats = {}
     for prm in prims:
         k = prm["material"]
@@ -222,11 +218,7 @@ def to_model(name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=No
         else:
             mats[k] = m.add_material(rm.Material("untextured", color=(0.5, 0.5, 0.5, 1.0)))
     rp = [rm.Primitive(mats[p["material"]], p["pos"], p["tris"], nrm=p["nrm"],
-                       uv=p["uv"] if p["material"] >= 0 else None, joint=None if static else p["joint"])
-          for p in prims]
-    if static:
-        m.add_mesh(rm.Mesh(f"{name}_mesh", rp))
-        return m
+                       uv=p["uv"] if p["material"] >= 0 else None, joint=p["joint"]) for p in prims]
     m.add_mesh(rm.Mesh(f"{name}_mesh", rp), skin=skin)
     for a in anims:
         times, t, q = clip_keys(mesh, a["anim"], a["fps"])
