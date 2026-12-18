@@ -9,7 +9,7 @@ folders: one folder per model, each containing
 | `<name>.glb` | with `--formats glb`: the same as the glTF in one binary file |
 | `<name>.dae` | with `--formats dae`: COLLADA 1.4.1: skinned mesh, skeleton, all animations on one timeline + `<animation_clip>` ranges |
 | `<name>.obj` / `.mtl` | with `--formats obj`: static mesh in the same pose as the glTF/DAE bind pose |
-| `<name>.blend` | with `--formats blend`: the glTF imported into Blender, saved (needs Blender: on the PATH, or through `BLENDER`) |
+| `<name>.blend` | with `--formats blend`: the glTF imported into Blender, saved (needs Blender: `--blender PATH`, on the PATH, or through `BLENDER`) |
 | `<name>_texNN.png` | textures (shared by every format) |
 | `<name>_texNN_animA_frameFF.png` | texture animation frames (blinks, mouth flaps…): texture NN with frame FF of animation A pasted in; duplicates skipped |
 
@@ -67,7 +67,8 @@ Options:
 | `--layout FILE` | output layout file (default `output_layout.tsv`; `none` = automatic folders by directory) |
 | `--dirs LIST` | what to rip, by name or FF9.IMG directory number: `world-models` (3), `field` (4), `battle-scenes` (6), `enemies` (7), `weapons` (8), `party` (10), `world-map` (12), `summons` (13). Default: everything |
 | `--only ID,ID,...` | only these model IDs (see `model_names.tsv`); battle scenes and the world map are skipped when it's given |
-| `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF; Blender is found on the PATH or through `BLENDER`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
+| `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF, see `--blender`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
+| `--blender PATH` | the Blender program that makes the `.blend` files of `--formats blend` (default: `$BLENDER`, `blender` on the PATH, or the usual install folders) |
 | `--no-anim` | skip animations |
 | `--rest-pose` | use the raw rest pose instead of the idle pose (see below) |
 | `--dump files` | instead of ripping, copy every file of each disc image (FF9.IMG included) to `<out>/_dump/files/discN/` |

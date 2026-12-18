@@ -840,9 +840,10 @@ def main():
     cli.add_dump(ap, DUMPS)
     cli.add_list(ap)
     cli.add_verbose(ap)
+    cli.add_blender(ap)
     args = ap.parse_args()
     args.log = Log(verbose=args.verbose)
-    args.blends = BlendJobs(log=args.log.info)
+    args.blends = BlendJobs(args.blender, log=args.log.info)
     global LAYOUT
     LAYOUT = load_layout(args.layout)
 
