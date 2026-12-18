@@ -11,8 +11,8 @@ Usage:
 Each model gets its own folder containing:
     <name>.gltf + .bin    skinned mesh, one animation per clip, using the PNG textures
     preview.glb           static, textures inside: the site's in-browser preview (one per folder)
-    <name>.dae            COLLADA: skinned mesh + all clips on one timeline
-    <name>.obj / .mtl     static mesh in the same pose
+    <name>.glb, .dae, .obj/.mtl, .blend   with --formats (COLLADA: all clips on one timeline;
+                          OBJ: static mesh in the same pose; .blend: made by Blender)
     <name>_texNN.png      textures
 plus a manifest.tsv in the output folder.
 """
@@ -43,6 +43,7 @@ import static_export  # noqa: E402
 from riplib import discimage  # noqa: E402
 from riplib import export as riplib_export  # noqa: E402
 from riplib import cli  # noqa: E402
+from riplib.blend import BlendJobs  # noqa: E402
 from riplib.log import Log  # noqa: E402
 
 MODEL_DIRS = (3, 4, 7, 8, 10)
@@ -635,12 +636,11 @@ def load_scene_names():
 
 
 def write_formats(folder, model, args, preview=None):
-    """The .gltf (+ .obj, .dae) and textures of a riplib model, and its preview .glb (static,
-    textures inside: `preview`, else the model itself)."""
-    formats = ["gltf"] + [f for f in ("obj", "dae") if not getattr(args, "no_" + f)]
-    riplib_export.write_model(folder, model, formats)
+    """The files --formats asks for, and the textures, of a riplib model, and its preview
+    <name>_preview.glb (static, textures inside: `preview`, else the model itself)."""
+    riplib_export.write_model(folder, model, cli.formats(args), blend=args.blends)
     if not args.no_glb:
-        riplib_export.write_glb(folder, preview or model, embed_textures=True)
+        riplib_export.write_glb(folder, preview or model, embed_textures=True, name=model.name + PREVIEW_SUFFIX)
 
 
 def export_static(model, folder, args):
@@ -798,15 +798,16 @@ def export_spell_models(images, out, args):
 
 
 PREVIEW = "preview.glb"
+PREVIEW_SUFFIX = "_preview"            # <name>_preview.glb: <name>.glb is --formats glb's
 
 
 def prune_preview_glbs(out):
-    """The .glb files (static, textures inside) are only previews for The Models Resource,
+    """The preview .glb files (static, textures inside) are only for The Models Resource,
     which shows one per submission: in each folder, the first one alphabetically becomes
     preview.glb (like the icons, the same name in every folder) and the others are deleted.
     The .gltf files keep every model."""
     for folder, _dirs, files in os.walk(out):
-        glbs = sorted(f for f in files if f.endswith(".glb") and f != PREVIEW)
+        glbs = sorted(f for f in files if f.endswith(PREVIEW_SUFFIX + ".glb"))
         if not glbs:
             continue
         os.replace(os.path.join(folder, glbs[0]), os.path.join(folder, PREVIEW))
@@ -836,7 +837,7 @@ def main():
     ap.add_argument("--no-glb", action="store_true",
                     help="don't write the preview.glb files")
     ap.add_argument("--all-glb", action="store_true",
-                    help="keep a preview <name>.glb for every model instead of one preview.glb per folder")
+                    help="keep a preview <name>_preview.glb for every model instead of one preview.glb per folder")
     ap.add_argument("--layout", default=LAYOUT_FILE,
                     help="output layout file (kind, id, folder, file), default output_layout.tsv; "
                          "'none' for the automatic layout")
@@ -850,14 +851,14 @@ def main():
     ap.add_argument("--fps", type=float, default=0,
                     help="override every clip's frame rate (default: from the clip's name - "
                          "battle 15, field 30, world map 20, as in the game)")
-    ap.add_argument("--no-obj", action="store_true", help="skip OBJ/MTL output")
-    ap.add_argument("--no-dae", action="store_true", help="skip COLLADA output")
+    cli.add_formats(ap)
     ap.add_argument("--no-anim", action="store_true", help="skip animations")
     ap.add_argument("--rest-pose", action="store_true",
                     help="use the raw rest pose instead of the first frame of an idle animation")
     cli.add_dump(ap, DUMPS)
     args = ap.parse_args()
     args.log = Log()
+    args.blends = BlendJobs(log=args.log.info)
     global LAYOUT
     LAYOUT = load_layout(args.layout)
 
@@ -919,6 +920,7 @@ def main():
             summary.append(f"{n} summon/spell model{'s' if n != 1 else ''}")
         for _l, img in images:
             img.close()
+    args.log.warnings += args.blends.run()
     if not args.no_glb and not args.all_glb:
         prune_preview_glbs(args.out)
     args.log.info(f"exported: {', '.join(summary)}")

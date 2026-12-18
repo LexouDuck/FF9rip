@@ -5,11 +5,13 @@ folders: one folder per model, each containing
 
 | file | contents |
 |---|---|
-| `<name>.gltf` + `.bin` | skinned mesh, **every animation as a separate named clip**; uses the `_texNN.png` files next to it |
+| `<name>.gltf` + `<name>.bin` | skinned mesh, **every animation as a separate named clip**; uses the `_texNN.png` files next to it |
 | `preview.glb` | one per folder: a static copy (bind pose, no skeleton or animations) with the textures inside, for previews (see below) |
-| `<name>.dae` | COLLADA 1.4.1: skinned mesh, skeleton, all animations on one timeline + `<animation_clip>` ranges |
-| `<name>.obj` / `.mtl` | static mesh in the same pose as the GLB/DAE bind pose |
-| `<name>_texNN.png` | textures (shared by the glTF, OBJ and DAE) |
+| `<name>.glb` | with `--formats glb`: the same as the glTF in one binary file |
+| `<name>.dae` | with `--formats dae`: COLLADA 1.4.1: skinned mesh, skeleton, all animations on one timeline + `<animation_clip>` ranges |
+| `<name>.obj` / `.mtl` | with `--formats obj`: static mesh in the same pose as the glTF/DAE bind pose |
+| `<name>.blend` | with `--formats blend`: the glTF imported into Blender, saved (needs Blender: on the PATH, or through `BLENDER`) |
+| `<name>_texNN.png` | textures (shared by every format) |
 | `<name>_texNN_animA_frameFF.png` | texture animation frames (blinks, mouth flaps…): texture NN with frame FF of animation A pasted in; duplicates skipped |
 
 and a `manifest.tsv` listing every model (ID, internal code, name, triangle/texture/animation
@@ -21,13 +23,14 @@ the `.bin` and PNGs with it. `preview.glb` is meant as the site's in-browser pre
 self-contained file, the model in its bind pose with the textures inside, without skeleton
 or animations. Like the icons, it has the same name in every folder. A submission has one
 preview, so in a folder holding several models it shows the alphabetically first one.
-`--all-glb` writes a `<name>.glb` preview per model instead, `--no-glb` writes none.
+`--all-glb` writes a `<name>_preview.glb` per model instead, `--no-glb` writes none.
 
 It also rips the 3D **battle backgrounds** (static scenery, one folder per scene, listed in
 `battle_scenes.tsv`), and the 3D **world map** terrain with its textures; see
 "Battle backgrounds" and "World map" below.
 
-No GUI and no Blender needed: plain Python 3.9+ with `numpy` and `Pillow`.
+No GUI and no Blender needed (except for `.blend` files): plain Python 3.9+ with `numpy` and
+`Pillow`.
 
 ## Install
 
@@ -66,11 +69,11 @@ Options:
 
 | option | effect |
 |---|---|
-| `--no-glb` / `--all-glb` | write no preview .glb / a `<name>.glb` per model instead of one `preview.glb` per folder |
+| `--no-glb` / `--all-glb` | write no preview .glb / a `<name>_preview.glb` per model instead of one `preview.glb` per folder |
 | `--layout FILE` | output layout file (default `output_layout.tsv`; `none` = automatic folders by directory) |
 | `--dirs LIST` | what to rip, by name or FF9.IMG directory number: `world-models` (3), `field` (4), `battle-scenes` (6), `enemies` (7), `weapons` (8), `party` (10), `world-map` (12), `summons` (13). Default: everything |
 | `--only ID,ID,...` | only these model IDs (see `model_names.tsv`); battle scenes and the world map are skipped when it's given |
-| `--no-dae`, `--no-obj` | skip those formats (DAE is ~75% of the output size) |
+| `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF; Blender is found on the PATH or through `BLENDER`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
 | `--no-anim` | skip animations |
 | `--rest-pose` | use the raw rest pose instead of the idle pose (see below) |
 | `--dump files` | instead of ripping, copy every file of each disc image (FF9.IMG included) to `<out>/_dump/files/discN/` |
@@ -83,7 +86,7 @@ Disc 1 takes about a minute and produces 446 models (~490 MB, mostly DAE).
 ```
 ff9_models/
   manifest.tsv  battle_scenes.tsv  world_map.tsv  summons.tsv
-  PARTY_BATTLE/Zidane/0285_Battle_ZidaneA.{glb,dae,obj,mtl} + _tex00.png, _tex01.png
+  PARTY_BATTLE/Zidane/0285_Battle_ZidaneA.{gltf,bin} + _tex00.png, _tex01.png
   PARTY_BATTLE/Zidane/5414_Battle_ZidaneB...
   PARTY_FIELD/Zidane/0098_Zidane...
   BOSS/Antlion/0350_Enemy_Antlion...  + 0442_Antlion... (its field version)
