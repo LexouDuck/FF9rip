@@ -42,6 +42,7 @@ import numpy as np  # noqa: E402
 import static_export  # noqa: E402
 from riplib import discimage  # noqa: E402
 from riplib import export as riplib_export  # noqa: E402
+from riplib import cli  # noqa: E402
 from riplib.log import Log  # noqa: E402
 
 MODEL_DIRS = (3, 4, 7, 8, 10)
@@ -813,6 +814,21 @@ def prune_preview_glbs(out):
             os.remove(os.path.join(folder, f))
 
 
+DUMPS = {"files": "the files of each disc image, FF9.IMG included"}
+
+
+def dump(args, tmp):
+    for i, path in enumerate(args.inputs):
+        if not discimage.is_disc_image(path):
+            args.log.info(f"{path}: not a disc image, no files to write")
+            continue
+        disc = discimage.open_image(path, tmp)
+        try:
+            cli.dump_disc_files(disc, os.path.join(cli.dump_folder(args.out, "files"), f"disc{i + 1}"), args.log.info)
+        finally:
+            disc.close()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("inputs", nargs="+", help="FF9.IMG files and/or disc images (.cue/.bin/.iso/.bin.ecm)")
@@ -839,6 +855,7 @@ def main():
     ap.add_argument("--no-anim", action="store_true", help="skip animations")
     ap.add_argument("--rest-pose", action="store_true",
                     help="use the raw rest pose instead of the first frame of an idle animation")
+    cli.add_dump(ap, DUMPS)
     args = ap.parse_args()
     args.log = Log()
     global LAYOUT
@@ -849,7 +866,11 @@ def main():
     model_names, anim_names = load_names()
     os.makedirs(args.out, exist_ok=True)
 
+    dumps = cli.dump_kinds(args, DUMPS)
     with tempfile.TemporaryDirectory(prefix="ff9rip_") as tmp:
+        if dumps:
+            dump(args, tmp)
+            return
         images = []
         for i, path in enumerate(args.inputs):
             args.log.info(f"opening {path}")
