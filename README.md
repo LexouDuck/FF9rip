@@ -327,8 +327,7 @@ PNGs written. Battle backgrounds and the world map have texture animations of th
 | `worldmap.py` | world map terrain parser + texture library (format notes inside) |
 | `vram.py` | virtual PS1 VRAM: texture pages + palettes, as the GPU reads them |
 | `static_export.py` | GLB/OBJ/DAE writers for static scenery (vertex colours, blend modes) |
-| `discimage.py` | ISO9660 reader to pull FF9.IMG out of `.bin/.cue/.iso` |
-| `ecm.py` | `.bin.ecm` decoder (rebuilds sector EDC/ECC; usable on its own, see below) |
+| `riplib/` | code shared by every *rip script (FF8rip, FF9rip, FFTrip, CvSotNrip, MGSrip, MPHDSrip, SotCrip, SC2rip; the same files in each): `discimage.py` + `ecm.py` read disc images (`.cue`/`.bin`/`.iso`/`.bin.ecm`), `ndsrom.py` DS ROMs |
 | `model_names.tsv` | 710 model IDs → internal code + readable name |
 | `animation_names.tsv` | 14,111 animation IDs → internal names |
 | `battle_scene_names.tsv` | 178 battle scene IDs → code + readable name |
@@ -341,10 +340,10 @@ PNGs written. Battle backgrounds and the world map have texture animations of th
 
 ## Decoding an .ecm on its own
 
-`ecm.py` is a full ECM decoder. If you want the plain `.bin` for an emulator:
+`riplib/ecm.py` is a full ECM decoder (rebuilds sector EDC/ECC). If you want the plain `.bin` for an emulator:
 
 ```
-python -c "import ecm; ecm.decode('Disc 1.bin.ecm', 'Disc 1.bin')"
+python -c "from riplib import ecm; ecm.decode('Disc 1.bin.ecm', 'Disc 1.bin')"
 ```
 
 ## Verification done

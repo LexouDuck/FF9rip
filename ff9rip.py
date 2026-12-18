@@ -41,6 +41,7 @@ import summon  # noqa: E402
 from PIL import Image  # noqa: E402
 import numpy as np  # noqa: E402
 import static_export  # noqa: E402
+from riplib import discimage  # noqa: E402
 
 MODEL_DIRS = (3, 4, 7, 8, 10)
 # names accepted by --dirs, besides the directory numbers
@@ -193,43 +194,26 @@ def safe(s):
     return s or "unnamed"
 
 
-def open_image(path, tmpdir):
-    """Accept FF9.IMG directly, or a disc image containing it: .cue, .bin, .iso, .bin.ecm
-    (or a .cue whose .bin is only present as .bin.ecm)."""
-    import ecm
-    from discimage import DiscImage, bin_from_cue
+def open_game(path, tmpdir):
+    """FF9Img for FF9.IMG itself, or for a disc image holding it (.cue, .bin, .iso, .bin.ecm,
+    or a .cue whose .bin is only there as .bin.ecm; read through riplib.discimage). FF9.IMG
+    is copied out of a disc image into tmpdir."""
     with open(path, "rb") as f:
         if f.read(4) == b"FF9 ":
-            return path
-    src = path
-    if path.lower().endswith(".cue"):
-        src = bin_from_cue(path)
-        if not os.path.exists(src) and os.path.exists(src + ".ecm"):
-            src += ".ecm"
-        elif not os.path.exists(src):
-            raise SystemExit(f"{path} refers to {os.path.basename(src)}, which doesn't exist next to it")
-    decoded = None
-    if ecm.is_ecm(src):
-        decoded = os.path.join(tmpdir, safe(os.path.basename(src)) + ".bin")
-        name = os.path.basename(src)
-
-        def progress(done, total):
-            print(f"\r  decoding {name}: {100 * done // max(total, 1)}%", end="", flush=True)
-
-        try:
-            ecm.decode(src, decoded, progress=progress)
-        except ecm.ECMError as e:
-            raise SystemExit(f"\n{e}")
-        print(f"\r  decoding {name}: done, checksum OK", flush=True)
-        src = decoded
-    disc = DiscImage(src)
-    dest = os.path.join(tmpdir, safe(os.path.basename(path)) + ".FF9.IMG")
-    print(f"  extracting FF9.IMG from {os.path.basename(path)} ...", flush=True)
-    disc.extract("FF9.IMG", dest)
-    disc.close()
-    if decoded:
-        os.remove(decoded)   # free ~700 MB of temporary space per disc
-    return dest
+            return FF9Img(path)
+    try:
+        disc = discimage.open_image(path, tmpdir)
+    except (OSError, discimage.DiscError) as e:
+        raise SystemExit(f"error: {e}")
+    try:
+        dest = os.path.join(tmpdir, safe(os.path.basename(path)) + ".FF9.IMG")
+        print(f"  extracting FF9.IMG from {os.path.basename(path)} ...", flush=True)
+        disc.extract("FF9.IMG", dest)
+    except FileNotFoundError:
+        raise SystemExit(f"{path}: no FF9.IMG on this disc - is it Final Fantasy IX?")
+    finally:
+        disc.close()            # frees the ~700 MB of a decoded .ecm
+    return FF9Img(dest)
 
 
 # --------------------------------------------------------------------------- animation matching
@@ -866,7 +850,7 @@ def main():
         images = []
         for i, path in enumerate(args.inputs):
             print(f"opening {path}", flush=True)
-            img = FF9Img(open_image(path, tmp))
+            img = open_game(path, tmp)
             images.append((f"disc{i + 1}" if len(args.inputs) > 1 else os.path.basename(path), img))
 
         groups = collect(images, [d for d in dirs if d in MODEL_DIRS], only)
