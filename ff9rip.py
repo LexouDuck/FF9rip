@@ -586,9 +586,7 @@ def write_model_files(folder, base, mesh, textures, anims, args, extras, bind=No
     prims = exporters.build_geometry(mesh, textures, mats)
     if not prims:
         raise FormatError("no polygons")
-    if args.fps:
-        anims = [dict(a, fps=args.fps) for a in anims]
-    fps = ",".join(str(f) for f in sorted({a["fps"] for a in anims})) or "-"
+    fps = ",".join(str(f) for f in sorted({args.fps or a["fps"] for a in anims})) or "-"
     extras = dict(extras, bind_pose=bind["name"] if bind else "rest")
     model = exporters.to_model(base, mesh, prims, textures, pose, mats, anims, extras)
     write_formats(folder, model, args)
@@ -634,7 +632,8 @@ def load_scene_names():
 
 
 def write_formats(folder, model, args):
-    """The files --formats asks for, and the textures, of a riplib model."""
+    """The files --formats asks for, and the textures, of a riplib model (after --fps...)."""
+    cli.adjust(args, model)
     riplib_export.write_model(folder, model, cli.formats(args), blend=args.blends)
 
 
@@ -829,9 +828,7 @@ def main():
     ap.add_argument("--only", default="",
                     help="comma-separated model IDs to rip (see model_names.tsv); when given, battle "
                          "scenes and the world map are skipped (default: all)")
-    ap.add_argument("--fps", type=float, default=0,
-                    help="override every clip's frame rate (default: from the clip's name - "
-                         "battle 15, field 30, world map 20, as in the game)")
+    cli.add_fps(ap, "the game's, from the clip's name: battle 15, field 30, world map 20")
     cli.add_formats(ap)
     ap.add_argument("--no-anim", action="store_true", help="skip animations")
     ap.add_argument("--rest-pose", action="store_true",

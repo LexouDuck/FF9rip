@@ -75,7 +75,7 @@ Options:
 | `--dump files` | instead of ripping, copy every file of each disc image (FF9.IMG included) to `<out>/_dump/files/discN/` |
 | `--list` | list what would be ripped (folder and file, internal name), write nothing and stop |
 | `-v`, `--verbose` | print more: what is being done, details, and a traceback for each model that fails |
-| `--fps N` | override every clip's frame rate (default: per clip, see "Animation timing") |
+| `--fps N` | play every clip at N frames per second (default: per clip, the game's rate, see "Animation timing") |
 
 Disc 1 takes about a minute and produces 446 models (~490 MB, mostly DAE).
 
