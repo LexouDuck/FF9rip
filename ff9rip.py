@@ -22,7 +22,6 @@ import os
 import re
 import struct
 import sys
-import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -841,9 +840,10 @@ def main():
     cli.add_list(ap)
     cli.add_verbose(ap)
     cli.add_blender(ap)
+    cli.add_tmp(ap, "FF9.IMG copied out of each disc image, decoded .ecm images: ~700 MB per disc")
     args = ap.parse_args()
     args.log = Log(verbose=args.verbose)
-    args.blends = BlendJobs(args.blender, log=args.log.info)
+    args.blends = BlendJobs(args.blender, args.tmp, args.log.info)
     global LAYOUT
     LAYOUT = load_layout(args.layout)
 
@@ -854,7 +854,7 @@ def main():
         os.makedirs(args.out, exist_ok=True)
 
     dumps = cli.dump_kinds(args, DUMPS)
-    with tempfile.TemporaryDirectory(prefix="ff9rip_") as tmp:
+    with cli.tempdir(args, "ff9rip_") as tmp:
         if dumps:
             dump(args, tmp)
             return
