@@ -609,7 +609,7 @@ def export_variant(grp, var, vno, anims, tier, outdir, model_names, args, locati
     bind, prims, anims, fps, model = write_model_files(
         folder, base, mesh, textures, anims, args,
         dict(model_id=mid, geo_code=geo, name=pretty, directory=d))
-    tex_anims, tex_frames = write_texture_animations(folder, base, var, geo, pretty)
+    tex_anims, tex_frames = (0, 0) if args.no_tex_anims else write_texture_animations(folder, base, var, geo, pretty)
     stats = dict(model.stats(), tex_anims=tex_anims)
     args.log.model(f"{os.path.relpath(folder, outdir).replace(os.sep, '/')}/{base}",
                    geo or f"dir{d:02d}/{mid:04d}", stats)
@@ -832,6 +832,7 @@ def main():
     cli.add_no_bones(ap, "the bind pose, see --rest-pose")
     cli.add_formats(ap)
     cli.add_no_anims(ap, "the models then rest in their raw rest pose, as with --rest-pose")
+    cli.add_no_tex_anims(ap, "here: the PNGs of the blinks and mouth flaps")
     ap.add_argument("--rest-pose", action="store_true",
                     help="use the raw rest pose instead of the first frame of an idle animation")
     cli.add_dump(ap, DUMPS)
