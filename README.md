@@ -70,7 +70,7 @@ Options:
 | `--formats LIST` | what to write for each model, comma-separated: `gltf` (`.gltf` + `.bin`), `glb`, `dae`, `obj`, `blend` (made by Blender from the glTF, see `--blender`); `none` for the textures only. Default: `gltf` (`--format` is the same option) |
 | `--blender PATH` | the Blender program that makes the `.blend` files of `--formats blend` (default: `$BLENDER`, `blender` on the PATH, or the usual install folders) |
 | `--tmp DIR` | folder for temporary files (FF9.IMG copied out of each disc image, decoded `.ecm` images: ~700 MB per disc; default: the system's temporary folder) |
-| `--no-anim` | skip animations |
+| `--no-anims` | no animations (the models rest in their raw rest pose, as with `--rest-pose`); the texture animations stay |
 | `--rest-pose` | use the raw rest pose instead of the idle pose (see below) |
 | `--dump files` | instead of ripping, copy every file of each disc image (FF9.IMG included) to `<out>/_dump/files/discN/` |
 | `--list` | list what would be ripped (folder and file, internal name), write nothing and stop |

@@ -777,7 +777,7 @@ def export_spell_models(images, out, args):
         folder = os.path.join(out, rel)
         try:
             os.makedirs(folder, exist_ok=True)
-            anims = [] if args.no_anim else [
+            anims = [] if args.no_anims else [
                 dict(anim=a, code=clip, name=clip, fps=KIND_FPS["B"]) for clip, a in g["clips"]]
             bind, prims, anims, fps, model = write_model_files(
                 folder, base, g["mesh"], g["textures"], anims, args,
@@ -831,7 +831,7 @@ def main():
     cli.add_fps(ap, "the game's, from the clip's name: battle 15, field 30, world map 20")
     cli.add_no_bones(ap, "the bind pose, see --rest-pose")
     cli.add_formats(ap)
-    ap.add_argument("--no-anim", action="store_true", help="skip animations")
+    cli.add_no_anims(ap, "the models then rest in their raw rest pose, as with --rest-pose")
     ap.add_argument("--rest-pose", action="store_true",
                     help="use the raw rest pose instead of the first frame of an idle animation")
     cli.add_dump(ap, DUMPS)
@@ -874,7 +874,7 @@ def main():
             items.append((top, g.model_id, name, f"{DIRECTORY_NAMES.get(g.directory, 'dir')}_model", 4))
         fnames = folder_names(items)
         for grp in groups:
-            anims, tier = ([], 0) if args.no_anim or args.list else gather_animations(grp, model_names, anim_names,
+            anims, tier = ([], 0) if args.no_anims or args.list else gather_animations(grp, model_names, anim_names,
                                                                                       skeleton_by_geo)
             for vno, var in enumerate(grp.variants.values()):
                 i += 1
