@@ -23,7 +23,6 @@ import re
 import struct
 import sys
 import tempfile
-import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -694,8 +693,6 @@ def export_battle_scenes(images, out, args):
         except Exception as e:
             failures += 1
             args.log.fail(f"battle scene {sid}", e)
-            if os.environ.get("FF9RIP_DEBUG"):
-                traceback.print_exc()
     if not args.list:
         write_tsv(os.path.join(out, "battle_scenes.tsv"), rows)
     return len(rows), failures
@@ -754,8 +751,6 @@ def export_world_map(images, out, args):
         except Exception as e:
             failures += 1
             args.log.fail("world map", e)
-            if os.environ.get("FF9RIP_DEBUG"):
-                traceback.print_exc()
     if not args.list:
         write_tsv(os.path.join(out, "world_map.tsv"), rows)
     return len(found), failures
@@ -801,8 +796,6 @@ def export_spell_models(images, out, args):
         except Exception as e:
             failures += 1
             args.log.fail(rel, e)
-            if os.environ.get("FF9RIP_DEBUG"):
-                traceback.print_exc()
     if not args.list:
         write_tsv(os.path.join(out, "summons.tsv"), rows)
     return len(groups), failures
@@ -846,8 +839,9 @@ def main():
                     help="use the raw rest pose instead of the first frame of an idle animation")
     cli.add_dump(ap, DUMPS)
     cli.add_list(ap)
+    cli.add_verbose(ap)
     args = ap.parse_args()
-    args.log = Log()
+    args.log = Log(verbose=args.verbose)
     args.blends = BlendJobs(log=args.log.info)
     global LAYOUT
     LAYOUT = load_layout(args.layout)
@@ -894,8 +888,6 @@ def main():
                 except Exception as e:  # keep going on bad models
                     failures += 1
                     args.log.fail(f"dir {grp.directory} model {grp.model_id}", e)
-                    if os.environ.get("FF9RIP_DEBUG"):
-                        traceback.print_exc()
         if groups and not args.list:
             write_tsv(os.path.join(args.out, "manifest.tsv"), rows)
         summary = [f"{len(rows)} models"]
