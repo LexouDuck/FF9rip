@@ -321,13 +321,12 @@ PNGs written. Battle backgrounds and the world map have texture animations of th
 |---|---|
 | `ff9rip.py` | command-line driver |
 | `ff9img.py` | FF9.IMG archive, model, TIM texture and animation parser |
-| `exporters.py` | GLB + OBJ/MTL/PNG writers |
-| `collada.py` | DAE writer |
+| `exporters.py` | skinned models as the riplib model (`riplib/model.py`), which `riplib/export.py` writes as GLB, DAE, OBJ/MTL and PNG |
 | `battlescene.py` | battle background parser |
 | `worldmap.py` | world map terrain parser + texture library (format notes inside) |
 | `vram.py` | virtual PS1 VRAM: texture pages + palettes, as the GPU reads them |
-| `static_export.py` | GLB/OBJ/DAE writers for static scenery (vertex colours, blend modes) |
-| `riplib/` | code shared by every *rip script (FF8rip, FF9rip, FFTrip, CvSotNrip, MGSrip, MPHDSrip, SotCrip, SC2rip; the same files in each): `discimage.py` + `ecm.py` read disc images (`.cue`/`.bin`/`.iso`/`.bin.ecm`), `ndsrom.py` DS ROMs |
+| `static_export.py` | static scenery as the riplib model (vertex colours, blend modes) |
+| `riplib/` | code shared by every *rip script (FF8rip, FF9rip, FFTrip, CvSotNrip, MGSrip, MPHDSrip, SotCrip, SC2rip; the same files in each): `discimage.py` + `ecm.py` read disc images (`.cue`/`.bin`/`.iso`/`.bin.ecm`), `ndsrom.py` DS ROMs; `model.py` is the model every ripper builds before writing files (nodes, meshes, skins, materials, animations), which `export.py` writes as glTF, GLB, COLLADA and OBJ |
 | `model_names.tsv` | 710 model IDs → internal code + readable name |
 | `animation_names.tsv` | 14,111 animation IDs → internal names |
 | `battle_scene_names.tsv` | 178 battle scene IDs → code + readable name |

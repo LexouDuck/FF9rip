@@ -33,7 +33,6 @@ from ff9img import (DIRECTORY_NAMES, KIND_FPS, FF9Img, FormatError,  # noqa: E40
                     anim_bone_count, animation_fps, crop_textures, enumerate_models, mesh_hash,
                     read_animation, read_model, texture_hash)
 import exporters  # noqa: E402
-import collada  # noqa: E402
 import battlescene  # noqa: E402
 import worldmap  # noqa: E402
 import texanim  # noqa: E402
@@ -42,6 +41,7 @@ from PIL import Image  # noqa: E402
 import numpy as np  # noqa: E402
 import static_export  # noqa: E402
 from riplib import discimage  # noqa: E402
+from riplib import export as riplib_export  # noqa: E402
 
 MODEL_DIRS = (3, 4, 7, 8, 10)
 # names accepted by --dirs, besides the directory numbers
@@ -591,16 +591,9 @@ def write_model_files(folder, base, mesh, textures, anims, args, extras, bind=No
     extras = dict(extras, bind_pose=bind["name"] if bind else "rest")
     # .gltf + .bin using the PNGs next to it (what goes in the upload zip), and a .glb with
     # the textures inside (the site's in-browser preview; see prune_preview_glbs)
-    exporters.write_glb(os.path.join(folder, base + ".gltf"), base, mesh, prims, textures,
-                        pose, mats, anims, extras)
-    if not args.no_glb:
-        exporters.write_glb(os.path.join(folder, base + ".glb"), base, mesh, prims, textures,
-                            pose, mats, anims, extras, embed_textures=True, static=True)
-    exporters.write_textures(folder, base, prims, textures)
-    if not args.no_obj:
-        exporters.write_obj(folder, base, prims, textures)
-    if not args.no_dae:
-        collada.write_dae(os.path.join(folder, base + ".dae"), base, mesh, prims, pose, mats, anims)
+    model = exporters.to_model(base, mesh, prims, textures, pose, mats, anims, extras)
+    write_formats(folder, model, args, exporters.to_model(base, mesh, prims, textures, pose, mats, [], extras,
+                                                          static=True))
     return bind, prims, anims, fps
 
 
@@ -636,16 +629,18 @@ def load_scene_names():
     return {int(r["id"]): (r["code"], r["name"]) for r in read_tsv(p)} if os.path.exists(p) else {}
 
 
+def write_formats(folder, model, args, preview=None):
+    """The .gltf (+ .obj, .dae) and textures of a riplib model, and its preview .glb (static,
+    textures inside: `preview`, else the model itself)."""
+    formats = ["gltf"] + [f for f in ("obj", "dae") if not getattr(args, "no_" + f)]
+    riplib_export.write_model(folder, model, formats)
+    if not args.no_glb:
+        riplib_export.write_glb(folder, preview or model, embed_textures=True)
+
+
 def export_static(model, folder, args):
     os.makedirs(folder, exist_ok=True)
-    static_export.write_glb(os.path.join(folder, model.name + ".gltf"), model)
-    if not args.no_glb:
-        static_export.write_glb(os.path.join(folder, model.name + ".glb"), model, embed_textures=True)
-    static_export.write_textures(folder, model)
-    if not args.no_obj:
-        static_export.write_obj(folder, model)
-    if not args.no_dae:
-        static_export.write_dae(os.path.join(folder, model.name + ".dae"), model)
+    write_formats(folder, static_export.to_model(model), args)
 
 
 def export_battle_scenes(images, out, args):

@@ -1,19 +1,15 @@
 """
-Turn a parsed FF9 model (+ textures + animations) into:
-  - a skinned, animated glTF: .gltf + .bin using the PNG textures next to it, and a .glb
-    with the textures inside
-  - a Wavefront .obj/.mtl in the same bind pose, with .png textures alongside
+Turn a parsed FF9 model (+ textures + animations) into a riplib.model.Model (to_model), which
+riplib.export writes as a skinned, animated glTF (.gltf + .bin using the PNG textures next to
+it), a static .glb preview with the textures inside, COLLADA and Wavefront OBJ in the same
+bind pose.
 """
-import io
-import json
 import math
-import os
-import struct
 
 import numpy as np
-from PIL import Image
 
 from ff9img import SCALE, qmul
+from riplib import model as rm
 
 Q_R0 = np.array([math.cos(math.pi / 4), math.sin(math.pi / 4), 0.0, 0.0])        # Rx(+90)
 Q_R0_INV = Q_R0 * np.array([1, -1, -1, -1])
@@ -180,81 +176,15 @@ def build_geometry(mesh, textures, bind_mats):
     return out
 
 
-def png_bytes(rgba):
-    b = io.BytesIO()
-    Image.fromarray(rgba, "RGBA").save(b, "PNG", optimize=True)
-    return b.getvalue()
+# --------------------------------------------------------------------------- riplib model
 
-
-# --------------------------------------------------------------------------- glTF
-
-def save_gltf(path, gltf, data):
-    """Write a glTF: binary .glb (one file), or .gltf (JSON) with its buffer in a .bin file
-    of the same name next to it."""
-    data = bytearray(data)
-    while len(data) % 4:
-        data.append(0)
-    gltf["buffers"][0]["byteLength"] = len(data)
-    if path.endswith(".gltf"):
-        bin_name = os.path.splitext(os.path.basename(path))[0] + ".bin"
-        gltf["buffers"][0]["uri"] = bin_name
-        with open(os.path.join(os.path.dirname(path), bin_name), "wb") as f:
-            f.write(data)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(gltf, f, separators=(",", ":"))
-        return
-    gltf["buffers"][0].pop("uri", None)
-    js = json.dumps(gltf, separators=(",", ":")).encode()
-    js += b" " * (-len(js) % 4)
-    with open(path, "wb") as f:
-        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(data)))
-        f.write(struct.pack("<II", len(js), 0x4E4F534A))
-        f.write(js)
-        f.write(struct.pack("<II", len(data), 0x004E4942))
-        f.write(data)
-
-
-class _Buf:
-    def __init__(self):
-        self.data = bytearray()
-        self.views = []
-        self.accessors = []
-
-    def view(self, raw, target=None):
-        while len(self.data) % 4:
-            self.data.append(0)
-        v = dict(buffer=0, byteOffset=len(self.data), byteLength=len(raw))
-        if target:
-            v["target"] = target
-        self.data += raw
-        self.views.append(v)
-        return len(self.views) - 1
-
-    def accessor(self, arr, ctype, typ, target=None, minmax=False):
-        arr = np.ascontiguousarray(arr)
-        a = dict(bufferView=self.view(arr.tobytes(), target), componentType=ctype,
-                 count=int(arr.shape[0]), type=typ)
-        if minmax:
-            flat = arr.reshape(arr.shape[0], -1)
-            a["min"] = [float(x) for x in flat.min(axis=0)]
-            a["max"] = [float(x) for x in flat.max(axis=0)]
-        self.accessors.append(a)
-        return len(self.accessors) - 1
-
-
-# The PS1 renders these models without lighting: textures are shown as-is (every polygon's
-# colour is the neutral 128,128,128 that leaves the texture unchanged), so materials are unlit.
-UNLIT = "KHR_materials_unlit"
-
-
-def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=None,
-              embed_textures=False, static=False):
-    """Skinned glTF, as .glb or .gltf (+ .bin) by the path's extension. Textures are
-    referenced as the <name>_texNN.png files written next to it (write_textures), unless
-    embed_textures: The Models Resource rejects glTF/FBX files with textures inside.
-    static: just the mesh in its bind pose, without skeleton, skin or animations (the
-    preview .glb)."""
-    buf = _Buf()
+def to_model(name, mesh, prims, textures, bind_pose, bind_mats, anims, extras=None, static=False):
+    """The riplib.model.Model of a skinned model posed in bind_pose (riplib.export writes it
+    as .gltf, .dae, .obj). Textures are the <name>_texNN.png files. The PS1 renders these models
+    without lighting: textures are shown as-is (every polygon's colour is the neutral
+    128,128,128 that leaves the texture unchanged), so materials are unlit. static: just the
+    mesh in its bind pose, without skeleton, skin or animations (the preview .glb)."""
+    m = rm.Model(name, source="Final Fantasy IX (PS1)", generator="ff9rip", extras=extras)
     nb = len(mesh.bones)
     # The Z-up -> Y-up turn is baked into the root bones rather than put on the parent
     # node: Blender's importer turns a rotated non-joint parent into the armature object
@@ -269,151 +199,40 @@ def write_glb(path, name, mesh, prims, textures, bind_pose, bind_mats, anims, ex
             return t, q
         return t @ YUP[:3, :3].T, qmul(np.broadcast_to(Q_YUP, np.shape(q)), q)
 
-    nodes = [dict(name=name, children=[])]
-    joint_nodes = []
+    ts, qs = [], []
     for b in range(nb):
         t, q = to_yup(b, np.asarray(bind_pose.t[b], float), np.asarray(bind_pose.q[b], float))
-        nodes.append(dict(name=f"bone_{b:02d}",
-                          translation=[float(x) for x in t],
-                          rotation=[float(x) for x in q[[1, 2, 3, 0]]]))
-        joint_nodes.append(len(nodes) - 1)
-    for b, (_l, p) in enumerate(mesh.bones):
-        if b == 0 or p == b or p >= nb:
-            nodes[0]["children"].append(joint_nodes[b])
-        else:
-            nodes[joint_nodes[p]].setdefault("children", []).append(joint_nodes[b])
-
-    ibm_acc = None
+        ts.append(t)
+        qs.append(q[[1, 2, 3, 0]])
+    parents = [-1 if b in roots else p for b, (_l, p) in enumerate(mesh.bones)]
+    skin = None
     if not static:
-        ibm = np.array([np.linalg.inv(m).T for m in bind_mats], np.float32)  # column-major
-        ibm_acc = buf.accessor(ibm.reshape(nb, 16), 5126, "MAT4")
-
-    images, gl_textures, materials, mat_index = [], [], [], {}
+        skin = m.add_skeleton([f"bone_{b:02d}" for b in range(nb)], parents, ts, qs,
+                              inverse_bind=[np.linalg.inv(w) for w in bind_mats])
+        skin.skeleton = skin.joints[0]
+    mats = {}
     for prm in prims:
-        m = prm["material"]
-        if m in mat_index:
+        k = prm["material"]
+        if k in mats:
             continue
-        if m >= 0:
-            if embed_textures:
-                images.append(dict(name=f"{name}_tex{m:02d}", mimeType="image/png",
-                                   bufferView=buf.view(png_bytes(textures[m].rgba))))
-            else:
-                images.append(dict(name=f"{name}_tex{m:02d}", uri=f"{name}_tex{m:02d}.png"))
-            gl_textures.append(dict(sampler=0, source=len(images) - 1))
-            materials.append(dict(name=f"mat{m:02d}", alphaMode="MASK", alphaCutoff=0.5,
-                                  pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(gl_textures) - 1),
-                                                            metallicFactor=0.0, roughnessFactor=1.0),
-                                  extensions={UNLIT: {}}))
+        if k >= 0:
+            img = rm.Image(f"{name}_tex{k:02d}", textures[k].rgba)
+            mats[k] = m.add_material(rm.Material(f"mat{k:02d}", rm.Texture(img, wrap="repeat", filter="nearest"),
+                                                 alpha_mode="MASK"))
         else:
-            materials.append(dict(name="untextured",
-                                  pbrMetallicRoughness=dict(baseColorFactor=[0.5, 0.5, 0.5, 1.0],
-                                                            metallicFactor=0.0, roughnessFactor=1.0),
-                                  extensions={UNLIT: {}}))
-        mat_index[m] = len(materials) - 1
-
-    primitives = []
-    for prm in prims:
-        n = len(prm["pos"])
-        joints = np.zeros((n, 4), np.uint16)
-        joints[:, 0] = prm["joint"]
-        weights = np.zeros((n, 4), np.float32)
-        weights[:, 0] = 1.0
-        attrs = dict(POSITION=buf.accessor(prm["pos"], 5126, "VEC3", 34962, True),
-                     NORMAL=buf.accessor(prm["nrm"], 5126, "VEC3", 34962))
-        if not static:
-            attrs.update(JOINTS_0=buf.accessor(joints, 5123, "VEC4", 34962),
-                         WEIGHTS_0=buf.accessor(weights, 5126, "VEC4", 34962))
-        if prm["material"] >= 0:
-            attrs["TEXCOORD_0"] = buf.accessor(prm["uv"], 5126, "VEC2", 34962)
-        primitives.append(dict(attributes=attrs, material=mat_index[prm["material"]],
-                               indices=buf.accessor(prm["tris"].reshape(-1), 5125, "SCALAR", 34963)))
-
-    nodes.append(dict(name=f"{name}_mesh", mesh=0, skin=0))
-    mesh_node = len(nodes) - 1
-
-    gl_anims = []
-    for a in ([] if static else anims):
+            mats[k] = m.add_material(rm.Material("untextured", color=(0.5, 0.5, 0.5, 1.0)))
+    rp = [rm.Primitive(mats[p["material"]], p["pos"], p["tris"], nrm=p["nrm"],
+                       uv=p["uv"] if p["material"] >= 0 else None, joint=None if static else p["joint"])
+          for p in prims]
+    if static:
+        m.add_mesh(rm.Mesh(f"{name}_mesh", rp))
+        return m
+    m.add_mesh(rm.Mesh(f"{name}_mesh", rp), skin=skin)
+    for a in anims:
         times, t, q = clip_keys(mesh, a["anim"], a["fps"])
         for b in roots:
             t[:, b], q[:, b] = to_yup(b, t[:, b], q[:, b])
-        tin = buf.accessor(times.astype(np.float32), 5126, "SCALAR", None, True)
-        samplers, channels = [], []
-        out = buf.accessor(t[:, 0].astype(np.float32), 5126, "VEC3")
-        samplers.append(dict(input=tin, output=out, interpolation="LINEAR"))
-        channels.append(dict(sampler=0, target=dict(node=joint_nodes[0], path="translation")))
-        for b in range(nb):
-            out = buf.accessor(q[:, b][:, [1, 2, 3, 0]].astype(np.float32), 5126, "VEC4")
-            samplers.append(dict(input=tin, output=out, interpolation="LINEAR"))
-            channels.append(dict(sampler=len(samplers) - 1, target=dict(node=joint_nodes[b], path="rotation")))
-        gl_anims.append(dict(name=a["name"], samplers=samplers, channels=channels,
-                             extras=dict(fps=a["fps"], frames=a["anim"].frames)))
-
-    gltf = dict(
-        asset=dict(version="2.0", generator="ff9rip"),
-        scene=0, scenes=[dict(name=name, nodes=[0, mesh_node])],
-        nodes=nodes,
-        meshes=[dict(name=name, primitives=primitives)],
-        skins=[dict(name=f"{name}_skin", joints=joint_nodes, inverseBindMatrices=ibm_acc,
-                    skeleton=joint_nodes[0])],
-        materials=materials,
-        bufferViews=buf.views, accessors=buf.accessors,
-        buffers=[dict(byteLength=0)],
-    )
-    if images:
-        gltf.update(images=images, textures=gl_textures,
-                    samplers=[dict(magFilter=9728, minFilter=9728, wrapS=10497, wrapT=10497)])
-    if gl_anims:
-        gltf["animations"] = gl_anims
-    if static:
-        gltf.pop("skins")
-        gltf.update(nodes=[dict(name=name, mesh=0)], scenes=[dict(name=name, nodes=[0])])
-    gltf["extensionsUsed"] = [UNLIT]
-    if extras:
-        gltf["asset"]["extras"] = extras
-    save_gltf(path, gltf, buf.data)
-
-
-# --------------------------------------------------------------------------- OBJ
-
-def write_obj(folder, name, prims, textures):
-    obj_lines = [f"# {name} - ripped from Final Fantasy IX (PS1) with ff9rip",
-                 f"mtllib {name}.mtl", f"o {name}"]
-    mtl_lines = [f"# {name}"]
-    written = set()
-    base = 1
-    for prm in prims:
-        m = prm["material"]
-        mname = f"mat{m:02d}" if m >= 0 else "untextured"
-        for p in prm["pos"]:
-            obj_lines.append(f"v {p[0]:.6f} {p[1]:.6f} {p[2]:.6f}")
-        for uv in prm["uv"]:
-            obj_lines.append(f"vt {uv[0]:.6f} {1.0 - uv[1]:.6f}")
-        for n in prm["nrm"]:
-            obj_lines.append(f"vn {n[0]:.5f} {n[1]:.5f} {n[2]:.5f}")
-        obj_lines.append(f"g {mname}")
-        obj_lines.append(f"usemtl {mname}")
-        for tri in prm["tris"]:
-            a, b, c = (int(i) + base for i in tri)
-            obj_lines.append(f"f {a}/{a}/{a} {b}/{b}/{b} {c}/{c}/{c}")
-        base += len(prm["pos"])
-        if mname in written:
-            continue
-        written.add(mname)
-        # illum 0: colour only, no lighting (as on the PS1)
-        mtl_lines += ["", f"newmtl {mname}", "Ka 1.000 1.000 1.000", "Kd 1.000 1.000 1.000",
-                      "Ks 0.000 0.000 0.000", "d 1.0", "illum 0"]
-        if m >= 0:
-            mtl_lines.append(f"map_Kd {name}_tex{m:02d}.png")
-        else:
-            mtl_lines[-4] = "Kd 0.500 0.500 0.500"
-    with open(os.path.join(folder, f"{name}.obj"), "w", newline="\n") as f:
-        f.write("\n".join(obj_lines) + "\n")
-    with open(os.path.join(folder, f"{name}.mtl"), "w", newline="\n") as f:
-        f.write("\n".join(mtl_lines) + "\n")
-
-
-def write_textures(folder, name, prims, textures):
-    used = sorted({p["material"] for p in prims if p["material"] >= 0})
-    for m in used:
-        Image.fromarray(textures[m].rgba, "RGBA").save(os.path.join(folder, f"{name}_tex{m:02d}.png"), optimize=True)
-    return used
+        chans = [rm.Channel(skin.joints[0], "translation", times, t[:, 0])]
+        chans += [rm.Channel(skin.joints[b], "rotation", times, q[:, b][:, [1, 2, 3, 0]]) for b in range(nb)]
+        m.animations.append(rm.Animation(a["name"], chans, fps=a["fps"], frames=a["anim"].frames))
+    return m
